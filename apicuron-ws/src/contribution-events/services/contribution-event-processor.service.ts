@@ -2,7 +2,9 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ContributorIdentifierType, EventOutputKind, EventOutputStatus } from 'src/core/enums';
 import { PendingReportsService } from '../../pending_reports/services/pending-reports.service';
 import { SubmitReportService } from '../../submit-reports/services/submit-reports.service';
-import { ContributionEventOutput } from '../entities/contribution-event.entity';
+import { ReportOrigin } from 'src/core/schemas/components/report-metadata.schema';
+import { SourceSystem } from 'src/core/schemas/components/resource-source.schema';
+import { ContributionEvent, ContributionEventOutput } from '../entities/contribution-event.entity';
 import { GithubIdentityRepository } from '../identity/github-identity.repository';
 import {
 	GITHUB_PR_MERGED_TYPE,
@@ -50,7 +52,7 @@ export class ContributionEventProcessor {
             // Insert the intended report to a report or pending report
 			const outputs: ContributionEventOutput[] = [];
 			for (const report of intended) {
-				outputs.push(await this.apply(report, event.resource_id));
+				outputs.push(await this.apply(report, event));
 			}
             // register failures and successes
 			const failed = outputs.filter((o) => o.status === EventOutputStatus.FAILED).length;
@@ -68,7 +70,14 @@ export class ContributionEventProcessor {
 	}
 
 	/** Submits one intended report, or stores it as pending if the contributor is unknown. */
-	private async apply(report: IntendedReport, resourceId: string): Promise<ContributionEventOutput> {
+	private async apply(report: IntendedReport, event: ContributionEvent): Promise<ContributionEventOutput> {
+		const resourceId = event.resource_id;
+		const provenance = {
+			source: event.source,
+			event_id: event.event_id,
+			interpreter_version: INTERPRETER_VERSION,
+			account: { system: SourceSystem.GITHUB, id: report.github_id },
+		};
 		let output: ContributionEventOutput = {
 			kind: EventOutputKind.PENDING,
 			activity_term: report.activity_term,
@@ -96,7 +105,7 @@ export class ContributionEventProcessor {
 					resource_id: resourceId,
 					timestamp: report.timestamp,
 					league: 'default',
-				});
+				}, undefined, ReportOrigin.CONTRIBUTION_EVENT, provenance);
 			} else {
 				await this.pendingReportsService.createPendingReport({
 					resource_id: resourceId,
@@ -106,6 +115,7 @@ export class ContributionEventProcessor {
 					activity_term: report.activity_term,
 					entity_uri: report.entity_uri,
 					timestamp: report.timestamp,
+					provenance,
 				});
 			}
 			return output;

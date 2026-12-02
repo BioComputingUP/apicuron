@@ -1,6 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { ContributorIdentifierType, PendingReportStatus } from 'src/core/enums';
+import {
+	PendingReportMetadata,
+	PendingReportMetadataSchema,
+} from '../components/report-metadata.schema';
 
 @Schema({
 	collection: 'pending-reports',
@@ -45,6 +49,9 @@ export class PendingReportDB {
 	@Prop({ type: Date })
 	reconciled_at?: Date;
 
+	@Prop({ type: PendingReportMetadataSchema })
+	metadata?: PendingReportMetadata;
+
 	created_at: Date;
 	updated_at: Date;
 }
@@ -70,3 +77,5 @@ PendingReportSchema.index(
 	},
 	{ unique: true, name: 'pending_reports_unique_index' },
 );
+
+PendingReportSchema.index({ 'metadata.provenance.account.id': 1 });

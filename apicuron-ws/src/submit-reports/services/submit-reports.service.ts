@@ -10,7 +10,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { DeleteResult } from 'mongodb';
 import { InsertManyResult } from 'mongoose';
+import {
+	Provenance,
+	ReportOrigin,
+} from '../../core/schemas/components/report-metadata.schema';
 import { Report, ReportModel } from '../../core/schemas/reports.schema';
+import { createReportMetadata } from '../../util/report-metadata.helper';
 import { SubmitReportDto, SubmitReportsDto } from '../dto/submit-report.dto';
 import {
 	AllResourceReportsDeletedEvent,
@@ -124,18 +129,26 @@ export class SubmitReportService {
 	async insertReport(
 		submittedReport: SubmitReportDto,
 		options?: { preventEvents: true },
+		origin?: ReportOrigin,
+		provenance?: Provenance,
 	): Promise<InsertReportResult>;
 	async insertReport(
 		submittedReport: SubmitReportDto,
 		options?: { preventEvents: false },
+		origin?: ReportOrigin,
+		provenance?: Provenance,
 	): Promise<Omit<InsertReportResult, 'callback'>>;
 	async insertReport(
 		submittedReport: SubmitReportDto,
 		options: { preventEvents: boolean } = { preventEvents: false },
+		origin: ReportOrigin = ReportOrigin.SUBMISSION,
+		provenance?: Provenance,
 	): Promise<InsertReportResult> {
 		try {
 			const { resource, user, term, report, league_data } =
 				await this.reportValidator.validateReport(submittedReport);
+			// overwrites any metadata the submitted body carried
+			report.metadata = createReportMetadata(origin, provenance);
 			await this.reportModel.create(report);
 
 			const emitEvent = async () => {
@@ -197,9 +210,16 @@ export class SubmitReportService {
 				);
 			}
 
-			reportDocuments = validatedReports.map(
-				(reportEntry) => reportEntry.report,
-			);
+			// every caller of insertReports submits reports; overwrites any metadata the submitted body carried
+			const recorded_at = new Date();
+			reportDocuments = validatedReports.map((reportEntry) => {
+				reportEntry.report.metadata = createReportMetadata(
+					ReportOrigin.SUBMISSION,
+					undefined,
+					recorded_at,
+				);
+				return reportEntry.report;
+			});
 
 			const { insertedCount, acknowledged } = await this.reportModel.insertMany(
 				reportDocuments,

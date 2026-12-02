@@ -26,6 +26,7 @@ export class PendingReportsRepository {
 				contributor_identifier: report.contributor_identifier,
 				contributor_identifier_type: report.contributor_identifier_type,
 				contributor_login: report.contributor_login,
+				...(report.provenance && { metadata: { provenance: report.provenance } }),
 			});
 			return newPendingReport._id.toString();
 		} catch (error: unknown) {

@@ -7,6 +7,7 @@ import { PendingReport } from '../entities/pending-report.entity';
 import { SubmitReportDto } from 'src/submit-reports/dto/submit-report.dto';
 import { SubmitReportService } from 'src/submit-reports/services/submit-reports.service';
 import { Logger } from '@nestjs/common';
+import { ReportOrigin } from 'src/core/schemas/components/report-metadata.schema';
 
 @Injectable()
 export class ReconcilationService {
@@ -52,7 +53,12 @@ export class ReconcilationService {
 		for (const report of pendingReports) {
 			const reportDto = this.toSubmitReportDto(report, orcid);
 			try {
-				await this.submitService.insertReport(reportDto);
+				await this.submitService.insertReport(
+					reportDto,
+					undefined,
+					ReportOrigin.RECONCILIATION,
+					report.provenance,
+				);
 				await this.repository.archive(report.id);
 				result.submitted++;
 			} catch (error: unknown) {

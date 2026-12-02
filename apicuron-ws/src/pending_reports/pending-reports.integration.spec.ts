@@ -91,13 +91,18 @@ describe('PendingReports Module Integration', () => {
 			ContributorIdentifierType.GITHUB,
 		);
 
-		expect(submitServiceMock.insertReport).toHaveBeenCalledWith({
-			activity_term: 'annotation',
-			curator_orcid: '0000-0001-2345-6789',
-			entity_uri: 'https://example.com/entity/99',
-			resource_id: 'res_test',
-			timestamp: mockReport.timestamp,
-		});
+		expect(submitServiceMock.insertReport).toHaveBeenCalledWith(
+			{
+				activity_term: 'annotation',
+				curator_orcid: '0000-0001-2345-6789',
+				entity_uri: 'https://example.com/entity/99',
+				resource_id: 'res_test',
+				timestamp: mockReport.timestamp,
+			},
+			undefined,
+			'reconciliation',
+			undefined,
+		);
 
 		expect(repositoryMock.archive).toHaveBeenCalledWith('pending_report_99');
 	});
