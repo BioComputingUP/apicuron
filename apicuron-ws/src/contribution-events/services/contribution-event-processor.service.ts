@@ -115,6 +115,7 @@ export class ContributionEventProcessor {
 					activity_term: report.activity_term,
 					entity_uri: report.entity_uri,
 					timestamp: report.timestamp,
+					origin: ReportOrigin.INTERPRETATION,
 					provenance,
 				});
 			}

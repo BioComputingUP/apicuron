@@ -30,6 +30,7 @@ describe('PendingReports Module Integration', () => {
 		timestamp: new Date('2026-08-20T12:00:00.000Z'),
 		contributor_identifier: 'john_doe',
 		contributor_identifier_type: ContributorIdentifierType.GITHUB,
+		origin: 'interpretation',
 	});
 
 	beforeEach(async () => {

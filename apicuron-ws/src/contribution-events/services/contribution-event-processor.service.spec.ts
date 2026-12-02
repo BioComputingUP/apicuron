@@ -131,6 +131,7 @@ describe('ContributionEventProcessor', () => {
 		);
 		expect(pendingMock.createPendingReport).toHaveBeenCalledTimes(3);
 		for (const [arg] of pendingMock.createPendingReport.mock.calls) {
+			expect(arg.origin).toBe('interpretation');
 			expect(arg.provenance).toEqual(provenanceOf(OTHER_ID));
 		}
 	});

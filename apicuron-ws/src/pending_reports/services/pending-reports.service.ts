@@ -21,6 +21,7 @@ export class PendingReportsService {
 		contributor_identifier,
 		contributor_identifier_type,
 		contributor_login,
+		origin,
 		provenance,
 	}: Omit<PendingReport, 'id'>) {
 		try {
@@ -32,6 +33,7 @@ export class PendingReportsService {
 				contributor_identifier,
 				contributor_identifier_type,
 				contributor_login,
+				origin,
 				provenance,
 			});
 		} catch (error: unknown) {

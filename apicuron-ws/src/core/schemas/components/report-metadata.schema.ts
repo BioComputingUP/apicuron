@@ -52,6 +52,9 @@ export const ReportMetadataSchema = SchemaFactory.createForClass(ReportMetadata)
 
 @Schema({ _id: false })
 export class PendingReportMetadata {
+	@Prop({ type: String, enum: Object.values(ReportOrigin) })
+	origin?: ReportOrigin;
+
 	@Prop({ type: ProvenanceSchema })
 	provenance?: Provenance;
 }

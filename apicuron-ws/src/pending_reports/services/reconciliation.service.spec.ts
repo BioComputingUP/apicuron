@@ -38,6 +38,7 @@ describe('ReconcilationService', () => {
 		timestamp: new Date('2026-08-01T10:00:00.000Z'),
 		contributor_identifier: 'github_user1',
 		contributor_identifier_type: ContributorIdentifierType.GITHUB,
+		origin: 'interpretation',
 		provenance: provenance1,
 	});
 
@@ -121,12 +122,12 @@ describe('ReconcilationService', () => {
 				'interpretation',
 				provenance1,
 			);
-			// a pending report stored before provenance existed still gets origin interpretation
+			// a pending report stored before metadata existed passes nothing on
 			expect(submitServiceMock.insertReport).toHaveBeenNthCalledWith(
 				2,
 				expect.anything(),
 				undefined,
-				'interpretation',
+				undefined,
 				undefined,
 			);
 
