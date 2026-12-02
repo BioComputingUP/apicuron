@@ -56,7 +56,7 @@ export class ReconcilationService {
 				await this.submitService.insertReport(
 					reportDto,
 					undefined,
-					ReportOrigin.RECONCILIATION,
+					ReportOrigin.INTERPRETATION,
 					report.provenance,
 				);
 				await this.repository.archive(report.id);

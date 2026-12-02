@@ -100,7 +100,7 @@ describe('PendingReports Module Integration', () => {
 				timestamp: mockReport.timestamp,
 			},
 			undefined,
-			'reconciliation',
+			'interpretation',
 			undefined,
 		);
 

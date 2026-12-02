@@ -163,7 +163,7 @@ describe('SubmitReportService', () => {
 			...REPORT,
 			metadata: {
 				recorded_at: new Date('2000-01-01'),
-				origin: 'contribution_event',
+				origin: 'interpretation',
 				provenance: PROVENANCE,
 			},
 		});
@@ -193,13 +193,13 @@ describe('SubmitReportService', () => {
 			await service.insertReport(
 				REPORT as any,
 				undefined,
-				'contribution_event',
+				'interpretation',
 				PROVENANCE,
 			);
 
 			expect(created().metadata).toEqual({
 				recorded_at: expect.any(Date),
-				origin: 'contribution_event',
+				origin: 'interpretation',
 				provenance: PROVENANCE,
 			});
 		});

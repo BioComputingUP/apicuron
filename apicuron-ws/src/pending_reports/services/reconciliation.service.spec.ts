@@ -118,15 +118,15 @@ describe('ReconcilationService', () => {
 					timestamp: mockReport1.timestamp,
 				},
 				undefined,
-				'reconciliation',
+				'interpretation',
 				provenance1,
 			);
-			// a pending report stored before provenance existed still gets origin reconciliation
+			// a pending report stored before provenance existed still gets origin interpretation
 			expect(submitServiceMock.insertReport).toHaveBeenNthCalledWith(
 				2,
 				expect.anything(),
 				undefined,
-				'reconciliation',
+				'interpretation',
 				undefined,
 			);
 

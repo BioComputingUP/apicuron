@@ -105,7 +105,7 @@ export class ContributionEventProcessor {
 					resource_id: resourceId,
 					timestamp: report.timestamp,
 					league: 'default',
-				}, undefined, ReportOrigin.CONTRIBUTION_EVENT, provenance);
+				}, undefined, ReportOrigin.INTERPRETATION, provenance);
 			} else {
 				await this.pendingReportsService.createPendingReport({
 					resource_id: resourceId,

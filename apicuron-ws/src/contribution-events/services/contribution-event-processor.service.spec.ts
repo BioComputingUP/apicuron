@@ -126,7 +126,7 @@ describe('ContributionEventProcessor', () => {
 		expect(submitMock.insertReport).toHaveBeenCalledWith(
 			expect.anything(),
 			undefined,
-			'contribution_event',
+			'interpretation',
 			provenanceOf(AUTHOR_ID),
 		);
 		expect(pendingMock.createPendingReport).toHaveBeenCalledTimes(3);

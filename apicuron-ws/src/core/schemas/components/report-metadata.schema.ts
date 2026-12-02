@@ -3,9 +3,8 @@ import { SourceSystem } from './resource-source.schema';
 
 
 export const ReportOrigin = {
-	SUBMISSION: 'submission', // report was submitted directly
-	CONTRIBUTION_EVENT: 'contribution_event',  // report was generated from a contribution event (interpreted from a GH PR)
-	RECONCILIATION: 'reconciliation', // report was copied from pending_reports to reports during reconciliation
+	SUBMISSION: 'submission', // was submitted by a resource
+	INTERPRETATION: 'interpretation', // interpreted from another event
 } as const;
 export type ReportOrigin = (typeof ReportOrigin)[keyof typeof ReportOrigin];
 
