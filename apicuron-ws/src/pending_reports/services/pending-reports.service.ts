@@ -20,7 +20,9 @@ export class PendingReportsService {
 		timestamp,
 		contributor_identifier,
 		contributor_identifier_type,
-		contributor_login
+		contributor_login,
+		origin,
+		provenance,
 	}: Omit<PendingReport, 'id'>) {
 		try {
 			await this.repository.save({
@@ -30,7 +32,9 @@ export class PendingReportsService {
 				timestamp,
 				contributor_identifier,
 				contributor_identifier_type,
-				contributor_login
+				contributor_login,
+				origin,
+				provenance,
 			});
 		} catch (error: unknown) {
 			if (error instanceof ConflictException) {

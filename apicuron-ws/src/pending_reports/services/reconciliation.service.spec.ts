@@ -23,6 +23,13 @@ describe('ReconcilationService', () => {
 		emit: jest.Mock;
 	};
 
+	const provenance1 = {
+		source: 'github:repository:1',
+		event_id: 'event_1',
+		interpreter_version: 'github-pr-roles@1',
+		account: { system: 'github' as const, id: 'github_user1' },
+	};
+
 	const mockReport1 = new PendingReport({
 		id: 'report_1',
 		resource_id: 'res_1',
@@ -31,6 +38,8 @@ describe('ReconcilationService', () => {
 		timestamp: new Date('2026-08-01T10:00:00.000Z'),
 		contributor_identifier: 'github_user1',
 		contributor_identifier_type: ContributorIdentifierType.GITHUB,
+		origin: 'interpretation',
+		provenance: provenance1,
 	});
 
 	const mockReport2 = new PendingReport({
@@ -100,13 +109,27 @@ describe('ReconcilationService', () => {
 			);
 
 			expect(submitServiceMock.insertReport).toHaveBeenCalledTimes(2);
-			expect(submitServiceMock.insertReport).toHaveBeenNthCalledWith(1, {
-				activity_term: 'term_1',
-				curator_orcid: '0000-0002-0341-4888',
-				entity_uri: 'https://example.com/entity/1',
-				resource_id: 'res_1',
-				timestamp: mockReport1.timestamp,
-			});
+			expect(submitServiceMock.insertReport).toHaveBeenNthCalledWith(
+				1,
+				{
+					activity_term: 'term_1',
+					curator_orcid: '0000-0002-0341-4888',
+					entity_uri: 'https://example.com/entity/1',
+					resource_id: 'res_1',
+					timestamp: mockReport1.timestamp,
+				},
+				undefined,
+				'interpretation',
+				provenance1,
+			);
+			// a pending report stored before metadata existed passes nothing on
+			expect(submitServiceMock.insertReport).toHaveBeenNthCalledWith(
+				2,
+				expect.anything(),
+				undefined,
+				undefined,
+				undefined,
+			);
 
 			expect(repositoryMock.archive).toHaveBeenCalledWith('report_1');
 			expect(repositoryMock.archive).toHaveBeenCalledWith('report_2');

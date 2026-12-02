@@ -10,6 +10,10 @@ import {
 } from 'mongoose';
 import { PrivacyType } from '../enums';
 import { IUserResourceEntity } from '../interfaces/user-resource-entity';
+import {
+	ReportMetadata,
+	ReportMetadataSchema,
+} from './components/report-metadata.schema';
 import { League, LeagueSchema } from './league/league.schema';
 import {
 	PartnerResource,
@@ -93,6 +97,12 @@ export class Report implements IUserResourceEntity {
 		type: LeagueSchema,
 	})
 	league_data?: League;
+
+	@Prop({
+		required: false,
+		type: ReportMetadataSchema,
+	})
+	metadata?: ReportMetadata;
 }
 
 const ReportSchema = SchemaFactory.createForClass(Report).loadClass(Report);
@@ -108,5 +118,8 @@ ReportSchema.index(
 	},
 	{ unique: true, name: 'unique_index' },
 );
+
+ReportSchema.index({ 'metadata.provenance.account.id': 1 });
+ReportSchema.index({ 'metadata.provenance.event_id': 1 });
 
 export { ReportSchema };

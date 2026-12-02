@@ -28,6 +28,8 @@ describe('ContributionEventProcessor', () => {
 		eventsMock = {
 			findById: jest.fn().mockResolvedValue({
 				id: 'evt_1',
+				event_id: payload.id,
+				source: payload.source,
 				type: GITHUB_PR_MERGED_TYPE,
 				resource_id: 'disprot',
 				payload,
@@ -108,6 +110,30 @@ describe('ContributionEventProcessor', () => {
 		expect(typed[0].contributor_github_id).toBe(AUTHOR_ID);
 		expect(typed[0].activity_term).toBe('feature_building');
 		expect(typed[0].type_source).toBe('issue_label');
+	});
+
+	it('records the provenance on reports and pending reports', async () => {
+		identityMock.findOrcidByGithubId.mockImplementation(async (id: string) => (id === AUTHOR_ID ? ORCID : null));
+		const provenanceOf = (id: string) => ({
+			source: payload.source,
+			event_id: payload.id,
+			interpreter_version: INTERPRETER_VERSION,
+			account: { system: 'github', id },
+		});
+
+		await processor.process('evt_1');
+
+		expect(submitMock.insertReport).toHaveBeenCalledWith(
+			expect.anything(),
+			undefined,
+			'interpretation',
+			provenanceOf(AUTHOR_ID),
+		);
+		expect(pendingMock.createPendingReport).toHaveBeenCalledTimes(3);
+		for (const [arg] of pendingMock.createPendingReport.mock.calls) {
+			expect(arg.origin).toBe('interpretation');
+			expect(arg.provenance).toEqual(provenanceOf(OTHER_ID));
+		}
 	});
 
 	it('does not pass the new fields to reports or pending reports', async () => {

@@ -52,7 +52,12 @@ export class ReconcilationService {
 		for (const report of pendingReports) {
 			const reportDto = this.toSubmitReportDto(report, orcid);
 			try {
-				await this.submitService.insertReport(reportDto);
+				await this.submitService.insertReport(
+					reportDto,
+					undefined,
+					report.origin,
+					report.provenance,
+				);
 				await this.repository.archive(report.id);
 				result.submitted++;
 			} catch (error: unknown) {

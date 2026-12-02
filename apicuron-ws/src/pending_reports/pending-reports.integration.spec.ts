@@ -30,6 +30,7 @@ describe('PendingReports Module Integration', () => {
 		timestamp: new Date('2026-08-20T12:00:00.000Z'),
 		contributor_identifier: 'john_doe',
 		contributor_identifier_type: ContributorIdentifierType.GITHUB,
+		origin: 'interpretation',
 	});
 
 	beforeEach(async () => {
@@ -91,13 +92,18 @@ describe('PendingReports Module Integration', () => {
 			ContributorIdentifierType.GITHUB,
 		);
 
-		expect(submitServiceMock.insertReport).toHaveBeenCalledWith({
-			activity_term: 'annotation',
-			curator_orcid: '0000-0001-2345-6789',
-			entity_uri: 'https://example.com/entity/99',
-			resource_id: 'res_test',
-			timestamp: mockReport.timestamp,
-		});
+		expect(submitServiceMock.insertReport).toHaveBeenCalledWith(
+			{
+				activity_term: 'annotation',
+				curator_orcid: '0000-0001-2345-6789',
+				entity_uri: 'https://example.com/entity/99',
+				resource_id: 'res_test',
+				timestamp: mockReport.timestamp,
+			},
+			undefined,
+			'interpretation',
+			undefined,
+		);
 
 		expect(repositoryMock.archive).toHaveBeenCalledWith('pending_report_99');
 	});

@@ -151,6 +151,86 @@ describe('SubmitReportService', () => {
 		});
 	});
 
+	describe('metadata', () => {
+		const PROVENANCE = {
+			source: 'github:repository:1171533853',
+			event_id: 'event_1',
+			interpreter_version: 'github-pr-roles@1',
+			account: { system: 'github' as const, id: '70889826' },
+		};
+		// what the validator builds from a body that carried its own metadata: the body is spread into the report
+		const reportWithClientMetadata = () => ({
+			...REPORT,
+			metadata: {
+				recorded_at: new Date('2000-01-01'),
+				origin: 'interpretation',
+				provenance: PROVENANCE,
+			},
+		});
+		const created = () => reportModelMock.create.mock.calls[0][0];
+		const inserted = () => reportModelMock.insertMany.mock.calls[0][0];
+
+		beforeEach(() => {
+			validatorMock.validateReport.mockImplementation(async () => ({
+				report: { ...REPORT },
+			}));
+			validatorMock.validateReports.mockImplementation(
+				async (reports: unknown[]) =>
+					reports.map((report: object) => ({ report: { ...report } })),
+			);
+		});
+
+		it('records a single report as a submission by default, at insertion time', async () => {
+			const before = new Date();
+			await service.insertReport(REPORT as any);
+
+			const { metadata } = created();
+			expect(metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+			expect(metadata.recorded_at.getTime()).toBeGreaterThanOrEqual(before.getTime());
+		});
+
+		it('records the origin and provenance it is given', async () => {
+			await service.insertReport(
+				REPORT as any,
+				undefined,
+				'interpretation',
+				PROVENANCE,
+			);
+
+			expect(created().metadata).toEqual({
+				recorded_at: expect.any(Date),
+				origin: 'interpretation',
+				provenance: PROVENANCE,
+			});
+		});
+
+		it('records every report of a batch as a submission with one recording time', async () => {
+			await service.insertReports(submission());
+
+			const docs = inserted();
+			expect(docs).toHaveLength(3);
+			for (const doc of docs) {
+				expect(doc.metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+				expect(doc.metadata.recorded_at).toBe(docs[0].metadata.recorded_at);
+			}
+		});
+
+		it('does not store metadata sent by a client', async () => {
+			validatorMock.validateReport.mockResolvedValue({ report: reportWithClientMetadata() });
+			validatorMock.validateReports.mockImplementation(async (reports: unknown[]) =>
+				reports.map(() => ({ report: reportWithClientMetadata() })),
+			);
+
+			await service.insertReport(REPORT as any);
+			await service.insertReports(submission());
+
+			for (const doc of [created(), ...inserted()]) {
+				expect(doc.metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+				expect(doc.metadata.recorded_at.getFullYear()).not.toBe(2000);
+			}
+		});
+	});
+
 	describe('insertReport', () => {
 		it('turns a duplicate report into a conflict naming its key', async () => {
 			reportModelMock.create.mockRejectedValue(

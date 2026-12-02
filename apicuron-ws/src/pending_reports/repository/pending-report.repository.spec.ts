@@ -70,7 +70,32 @@ describe('PendingReportsRepository', () => {
 
 			await repository.save(reportData);
 
-			expect(modelMock.create).toHaveBeenCalledWith(reportData);
+			expect(modelMock.create).toHaveBeenCalledWith(expect.objectContaining(reportData));
+		});
+
+		it('stores the origin and provenance under metadata', async () => {
+			const provenance = {
+				source: 'github:repository:1171533853',
+				event_id: 'event_1',
+				interpreter_version: 'github-pr-roles@1',
+				account: { system: 'github' as const, id: '70889826' },
+			};
+
+			await repository.save({
+				resource_id: 'res_1',
+				entity_uri: 'https://example.com/entity/1',
+				activity_term: 'term_1',
+				timestamp: new Date('2026-08-01T10:00:00.000Z'),
+				contributor_identifier: '70889826',
+				contributor_identifier_type: ContributorIdentifierType.GITHUB,
+				origin: 'interpretation',
+				provenance,
+			});
+
+			const stored = modelMock.create.mock.calls[0][0];
+			expect(stored.metadata).toEqual({ origin: 'interpretation', provenance });
+			expect(stored).not.toHaveProperty('origin');
+			expect(stored).not.toHaveProperty('provenance');
 		});
 
 		it('should throw ConflictException if MongoServerError with code 11000 is encountered', async () => {
