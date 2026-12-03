@@ -48,6 +48,7 @@ import { GlobalExceptionFilter } from './shared/filters/global-exception.filter'
 import { APP_FILTER } from '@nestjs/core';
 import { PendingReportsModule } from './pending_reports/pending_reports.module';
 import { ContributionEventsModule } from './contribution-events/contribution-events.module';
+import { GithubLinkModule } from './github-identity/github-link.module';
 @Module({
 	imports: [
 		// Sentry Setup
@@ -127,6 +128,7 @@ import { ContributionEventsModule } from './contribution-events/contribution-eve
 		OrcidSyncModule,
 		PendingReportsModule,
 		ContributionEventsModule,
+		GithubLinkModule,
 	],
 	controllers: [AppController, ServeFilesController],
 	providers: [
