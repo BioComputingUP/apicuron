@@ -30,6 +30,7 @@ import { SlideOverPanelComponent } from "../components/utils/slide-over-panel/sl
 import { AuthDropdownComponent } from "../components/auth-dropdown/auth-dropdown.component";
 import { ReportsByDateChartComponent } from "../components/charts/reports-by-date-chart/reports-by-date-chart.component";
 import { EmptyStateComponent } from "../components/empty-state/empty-state.component";
+import { GithubAccountsComponent } from "../github-link/github-accounts/github-accounts.component";
 @NgModule({
   declarations: [
     DashboardSidebarComponent,
@@ -66,6 +67,7 @@ import { EmptyStateComponent } from "../components/empty-state/empty-state.compo
     NumberCardComponent,
     DoughtnutPieChartComponent,
     EmptyStateComponent,
+    GithubAccountsComponent,
   ],
 })
 export class DashboardModule {}
