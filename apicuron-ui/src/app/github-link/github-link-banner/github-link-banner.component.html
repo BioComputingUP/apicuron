@@ -1,0 +1,43 @@
+<div
+  *ngIf="prompt"
+  role="region"
+  aria-label="Link your GitHub account"
+  class="tw-border-t-4 tw-border-apicuron-bright-purple tw-bg-purple-50 tw-p-3 tw-text-sm tw-text-gray-800 lg:tw-p-4"
+>
+  <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+    <p class="tw-min-w-0 tw-flex-1">
+      <ng-container *ngIf="prompt.kind === 'verify' && prompt.account.pending_report_count">
+        We found {{ prompt.account.pending_report_count }}
+        {{ prompt.account.pending_report_count === 1 ? "contribution" : "contributions" }}
+        made with your GitHub account
+        <strong>github.com/{{ prompt.account.login }}</strong> that
+        {{ prompt.account.pending_report_count === 1 ? "isn't" : "aren't" }}
+        credited to you yet. Verify it's yours to add
+        {{ prompt.account.pending_report_count === 1 ? "it" : "them" }} to your
+        profile.
+      </ng-container>
+      <ng-container *ngIf="prompt.kind === 'verify' && !prompt.account.pending_report_count">
+        Your ORCID record lists
+        <strong>github.com/{{ prompt.account.login }}</strong>. Verify it's yours
+        so your future contributions made with this GitHub account are credited
+        to you.
+      </ng-container>
+      <ng-container *ngIf="prompt.kind === 'link'">
+        Contributions you make with GitHub to resources on APICURON can be
+        credited to your profile. Link your GitHub account to claim them.
+      </ng-container>
+    </p>
+    <button
+      type="button"
+      [disabled]="busy"
+      (click)="goToGithub()"
+      class="tw-rounded-md tw-bg-apicuron-bright-purple tw-px-3.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-white disabled:tw-opacity-50"
+    >
+      {{ prompt.kind === "verify" ? "Verify with GitHub" : "Link GitHub account" }}
+    </button>
+    <button type="button" (click)="dismiss()" aria-label="Hide this for 30 days">
+      <svg-icon src="assets/svg/close.svg" svgClass="tw-w-4 tw-h-4 tw-stroke-2"></svg-icon>
+    </button>
+  </div>
+  <p *ngIf="error" class="tw-mt-2 tw-whitespace-pre-line tw-text-red-600">{{ error }}</p>
+</div>
