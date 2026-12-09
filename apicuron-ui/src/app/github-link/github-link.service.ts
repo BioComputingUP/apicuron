@@ -10,6 +10,7 @@ export type GithubAccount = {
   status: "active" | "suggested";
   linked_at?: string;
   first_observed_at: string;
+  pending_report_count?: number;
 };
 
 /** Calls the backend routes that link the logged-in user's GitHub accounts. */
