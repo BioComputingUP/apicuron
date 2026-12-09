@@ -28,6 +28,11 @@ export class GithubLinkService {
       .pipe(map((response) => response.data.authorize_url));
   }
 
+  /** Starts linking and sends the browser to GitHub; a failure comes back as the observable's error. */
+  goToGithub(): Observable<void> {
+    return this.start().pipe(map((authorizeUrl) => window.location.assign(authorizeUrl)));
+  }
+
   complete(code: string, state: string): Observable<{ github_id: string; login: string }> {
     return this.http
       .post<{ data: { github_id: string; login: string } }>(

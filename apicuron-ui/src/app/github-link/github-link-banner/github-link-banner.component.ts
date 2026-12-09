@@ -50,8 +50,7 @@ export class GithubLinkBannerComponent implements OnInit {
   goToGithub(): void {
     this.busy = true;
     this.error = null;
-    this.githubLink.start().subscribe({
-      next: (authorizeUrl) => window.location.assign(authorizeUrl),
+    this.githubLink.goToGithub().subscribe({
       error: (response: HttpErrorResponse) => {
         this.busy = false;
         this.error = githubLinkErrorMessage(response);
