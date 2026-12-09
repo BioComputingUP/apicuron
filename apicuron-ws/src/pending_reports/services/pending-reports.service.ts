@@ -62,4 +62,18 @@ export class PendingReportsService {
 	): Promise<PendingReport[]> {
 		return this.repository.findByResourceId(resourceId);
 	}
+
+	async countPendingReportsForResource(resourceId: string): Promise<number> {
+		return this.repository.countPendingByResourceId(resourceId);
+	}
+
+	async countPendingReportsForContributor(
+		contributorIdentifier: string,
+		contributorIdentifierType: ContributorIdentifierType,
+	): Promise<number> {
+		return this.repository.countPendingByContributorIdentifier(
+			contributorIdentifier,
+			contributorIdentifierType,
+		);
+	}
 }

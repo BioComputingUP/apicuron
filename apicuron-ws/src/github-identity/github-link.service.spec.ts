@@ -11,6 +11,7 @@ import {
 } from '../core/schemas/components/github-account.schema';
 import { Report } from '../core/schemas/reports.schema';
 import { User } from '../core/schemas/user.schema';
+import { PendingReportsService } from '../pending_reports/services/pending-reports.service';
 import { pkceCodeChallenge } from '../util/pkce.helper';
 import { GithubLinkRequest } from './github-link-request.schema';
 import { GithubLinkService } from './github-link.service';
@@ -38,6 +39,7 @@ describe('GithubLinkService', () => {
 		getAuthenticatedUser: jest.Mock;
 		revokeGrant: jest.Mock;
 	};
+	let pendingReports: { countPendingReportsForContributor: jest.Mock };
 	let events: { emitAsync: jest.Mock };
 	let warn: jest.SpyInstance;
 
@@ -79,6 +81,7 @@ describe('GithubLinkService', () => {
 			getAuthenticatedUser: jest.fn().mockResolvedValue({ id: GITHUB_ID, login: 'octocat' }),
 			revokeGrant: jest.fn().mockResolvedValue(undefined),
 		};
+		pendingReports = { countPendingReportsForContributor: jest.fn().mockResolvedValue(0) };
 		events = { emitAsync: jest.fn().mockResolvedValue([]) };
 
 		const module = await Test.createTestingModule({
@@ -88,6 +91,7 @@ describe('GithubLinkService', () => {
 				{ provide: getModelToken(Report.name), useValue: reportModel },
 				{ provide: getModelToken(GithubLinkRequest.name), useValue: linkRequestModel },
 				{ provide: GithubOAuthClient, useValue: oauth },
+				{ provide: PendingReportsService, useValue: pendingReports },
 				{ provide: EventEmitter2, useValue: events },
 			],
 		}).compile();
@@ -256,15 +260,16 @@ describe('GithubLinkService', () => {
 	});
 
 	describe('listAccounts', () => {
+		const account = (github_id: string, status: GithubAccount['status']): GithubAccount => ({
+			github_id,
+			login: `login-${github_id}`,
+			source: GithubAccountSource.ORCID_RESEARCHER_URL,
+			status,
+			first_observed_at: new Date(0),
+			last_verified_at: new Date(0),
+		});
+
 		it('returns only active and suggested accounts', async () => {
-			const account = (github_id: string, status: GithubAccount['status']): GithubAccount => ({
-				github_id,
-				login: `login-${github_id}`,
-				source: GithubAccountSource.ORCID_RESEARCHER_URL,
-				status,
-				first_observed_at: new Date(0),
-				last_verified_at: new Date(0),
-			});
 			userModel.findOne.mockReturnValue(
 				lean({ github_accounts: Object.values(GithubAccountStatus).map((status, i) => account(String(i), status)) }),
 			);
@@ -274,8 +279,26 @@ describe('GithubLinkService', () => {
 			expect(accounts.map((a) => a.status).sort()).toEqual(
 				[GithubAccountStatus.ACTIVE, GithubAccountStatus.SUGGESTED].sort(),
 			);
-			expect(Object.keys(accounts[0]).sort()).toEqual(
+		});
+
+		it('counts the pending reports of suggested accounts only', async () => {
+			userModel.findOne.mockReturnValue(
+				lean({
+					github_accounts: [account('1', GithubAccountStatus.ACTIVE), account('2', GithubAccountStatus.SUGGESTED)],
+				}),
+			);
+			pendingReports.countPendingReportsForContributor.mockResolvedValue(12);
+
+			const [active, suggested] = await service.listAccounts(ORCID);
+
+			expect(Object.keys(active).sort()).toEqual(
 				['first_observed_at', 'github_id', 'linked_at', 'login', 'source', 'status'].sort(),
+			);
+			expect(suggested.pending_report_count).toBe(12);
+			expect(pendingReports.countPendingReportsForContributor).toHaveBeenCalledTimes(1);
+			expect(pendingReports.countPendingReportsForContributor).toHaveBeenCalledWith(
+				'2',
+				ContributorIdentifierType.GITHUB,
 			);
 		});
 	});

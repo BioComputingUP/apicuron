@@ -66,6 +66,25 @@ export class PendingReportsRepository {
 		return docs.map(PendingReport.fromMongooseDocument);
 	}
 
+	async countPendingByResourceId(resourceId: string): Promise<number> {
+		return this.model
+			.countDocuments({ resource_id: resourceId, status: PendingReportStatus.PENDING })
+			.exec();
+	}
+
+	async countPendingByContributorIdentifier(
+		contributorIdentifier: string,
+		contributorIdentifierType: ContributorIdentifierType,
+	): Promise<number> {
+		return this.model
+			.countDocuments({
+				contributor_identifier: contributorIdentifier,
+				contributor_identifier_type: contributorIdentifierType,
+				status: PendingReportStatus.PENDING,
+			})
+			.exec();
+	}
+
 	async archive(report_id: string): Promise<void> {
 		await this.model.findByIdAndUpdate(report_id, {
 			status: PendingReportStatus.SUBMITTED,

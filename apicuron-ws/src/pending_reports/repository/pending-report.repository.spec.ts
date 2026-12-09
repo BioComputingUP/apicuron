@@ -15,6 +15,7 @@ describe('PendingReportsRepository', () => {
 		create: jest.Mock;
 		find: jest.Mock;
 		findByIdAndUpdate: jest.Mock;
+		countDocuments: jest.Mock;
 	};
 
 	const mockDoc = {
@@ -38,6 +39,7 @@ describe('PendingReportsRepository', () => {
 				exec: jest.fn().mockResolvedValue([mockDoc]),
 			} as any),
 			findByIdAndUpdate: jest.fn().mockResolvedValue(mockDoc as any),
+			countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
 		};
 
 		const module: TestingModule = await Test.createTestingModule({
@@ -179,6 +181,34 @@ describe('PendingReportsRepository', () => {
 			expect(results).toEqual([
 				PendingReport.fromMongooseDocument(mockDoc as any),
 			]);
+		});
+	});
+
+	describe('countPendingByResourceId', () => {
+		it('counts only pending reports of the resource', async () => {
+			const count = await repository.countPendingByResourceId('res_1');
+
+			expect(modelMock.countDocuments).toHaveBeenCalledWith({
+				resource_id: 'res_1',
+				status: PendingReportStatus.PENDING,
+			});
+			expect(count).toBe(3);
+		});
+	});
+
+	describe('countPendingByContributorIdentifier', () => {
+		it('counts only pending reports of the contributor', async () => {
+			const count = await repository.countPendingByContributorIdentifier(
+				'user_1',
+				ContributorIdentifierType.GITHUB,
+			);
+
+			expect(modelMock.countDocuments).toHaveBeenCalledWith({
+				contributor_identifier: 'user_1',
+				contributor_identifier_type: ContributorIdentifierType.GITHUB,
+				status: PendingReportStatus.PENDING,
+			});
+			expect(count).toBe(3);
 		});
 	});
 

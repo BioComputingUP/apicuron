@@ -7,6 +7,7 @@ import { ContributorIdentifierType } from '../core/enums';
 import { GithubAccountSource, GithubAccountStatus } from '../core/schemas/components/github-account.schema';
 import { Report, ReportDocument } from '../core/schemas/reports.schema';
 import { User, UserDocument } from '../core/schemas/user.schema';
+import { PendingReportsService } from '../pending_reports/services/pending-reports.service';
 import { pkceCodeChallenge, randomUrlSafeToken } from '../util/pkce.helper';
 import {
 	GithubLinkRequest,
@@ -27,6 +28,7 @@ export type GithubAccountView = {
 	status: GithubAccountStatus;
 	linked_at?: Date;
 	first_observed_at: Date;
+	pending_report_count?: number; // suggested accounts only: reports that verifying the account would credit
 };
 
 /**
@@ -42,6 +44,7 @@ export class GithubLinkService implements OnModuleInit {
 		@InjectModel(Report.name) private readonly reportModel: Model<ReportDocument>,
 		@InjectModel(GithubLinkRequest.name) private readonly linkRequestModel: Model<GithubLinkRequestDocument>,
 		private readonly oauth: GithubOAuthClient,
+		private readonly pendingReports: PendingReportsService,
 		private readonly events: EventEmitter2,
 	) {}
 
@@ -83,20 +86,27 @@ export class GithubLinkService implements OnModuleInit {
 		return { github_id: githubUser.id, login: githubUser.login };
 	}
 
-	/** The user's active and suggested GitHub accounts. */
+	/** The user's active and suggested GitHub accounts, with how many reports wait for each suggested one. */
 	async listAccounts(orcid: string): Promise<GithubAccountView[]> {
 		const user = await this.userModel.findOne({ orcid_id: orcid }, { github_accounts: 1 }).lean();
 		const shown: GithubAccountStatus[] = [GithubAccountStatus.ACTIVE, GithubAccountStatus.SUGGESTED];
-		return (user?.github_accounts ?? [])
-			.filter((account) => shown.includes(account.status))
-			.map((account) => ({
+		const accounts = (user?.github_accounts ?? []).filter((account) => shown.includes(account.status));
+		return Promise.all(
+			accounts.map(async (account) => ({
 				github_id: account.github_id,
 				login: account.login,
 				source: account.source,
 				status: account.status,
 				linked_at: account.linked_at,
 				first_observed_at: account.first_observed_at,
-			}));
+				...(account.status === GithubAccountStatus.SUGGESTED && {
+					pending_report_count: await this.pendingReports.countPendingReportsForContributor(
+						account.github_id,
+						ContributorIdentifierType.GITHUB,
+					),
+				}),
+			})),
+		);
 	}
 
 	/** Stops crediting the user through this GitHub account. Credit already released stays. */
