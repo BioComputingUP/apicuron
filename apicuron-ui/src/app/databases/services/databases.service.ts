@@ -62,6 +62,16 @@ export class DatabasesService {
 
   
 
+  /** How many reports of the resource wait for their contributor to link a GitHub account. */
+  get_pending_report_count(resource_id: string): Observable<number> {
+    return this.http
+      .get<{ data: { count: number } }>(
+        `${environment.ws}/pending-reports/resources/${encodeURIComponent(resource_id)}/count`,
+        { headers: { version: "2" } }
+      )
+      .pipe(map(({ data }) => data.count));
+  }
+
   get_resource(resource_id: string): Observable<{ data: Resource}> {
     const response = this.http.get<{ data: Resource }>(
       `${this.partnerResourcesPath}/${resource_id}`,

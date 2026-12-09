@@ -28,6 +28,7 @@ export class User implements Deserializable {
     this.links = input.links ?? null;
     this.newLogin = input.isNewLogin ?? false;
     this.emails = input.emails ?? [];
+    this.acceptsEmails = input.acceptsEmails ?? false;
     return this;
   }
   bip_url: URL;
@@ -43,6 +44,7 @@ export class User implements Deserializable {
   given_name?: string;
   avatar?: string;
   privacy: "private" | "public";
+  acceptsEmails: boolean;
 
   emails: Array<{
     email: string;

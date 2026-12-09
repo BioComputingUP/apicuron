@@ -85,7 +85,36 @@
                 "
                 [iconSrc]="card.iconSrc"
                 [description]="card.description"
-              ></number-card>
+              >
+                <ng-container *ngIf="card.valueKey === 'contributionCount'">
+                  <p
+                    *ngIf="pendingReportCount$ | async as pendingCount"
+                    class="tw-mt-1 tw-text-xs tw-text-gray-600"
+                  >
+                    <span
+                      class="tw-cursor-help"
+                      title="Contributions recorded from GitHub whose authors haven't linked their GitHub account to APICURON yet."
+                      >+{{ pendingCount }} not yet attributed ⓘ</span
+                    >
+                    <span *ngIf="canLinkGithub$ | async" class="print:tw-hidden">
+                      ·
+                      <button
+                        type="button"
+                        (click)="goToGithub()"
+                        class="tw-font-semibold tw-text-apicuron-purple-500 hover:tw-underline"
+                      >
+                        Some yours? Link GitHub →
+                      </button>
+                    </span>
+                  </p>
+                  <p
+                    *ngIf="githubLinkError"
+                    class="tw-whitespace-pre-line tw-text-xs tw-text-red-600 print:tw-hidden"
+                  >
+                    {{ githubLinkError }}
+                  </p>
+                </ng-container>
+              </number-card>
             </div>
           </ng-container>
         </div>

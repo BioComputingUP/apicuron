@@ -1,0 +1,126 @@
+<section class="tw-flex tw-flex-col tw-gap-3">
+  <h3 class="tw-text-lg tw-font-semibold">GitHub accounts</h3>
+  <p class="tw-text-gray-600 tw-text-sm">
+    Contributions you make with GitHub to resources on APICURON are credited
+    to your profile once your GitHub account is linked. Linking takes you to
+    GitHub, which confirms the account is yours.
+  </p>
+
+  <p *ngIf="loading" class="tw-text-gray-600 tw-text-sm">Loading…</p>
+
+  <ul *ngIf="!loading" class="tw-flex tw-flex-col tw-gap-2">
+    <li
+      *ngFor="let account of activeAccounts"
+      class="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-gray-200 tw-bg-white tw-p-3"
+    >
+      <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <a
+          [href]="'https://github.com/' + account.login"
+          target="_blank"
+          rel="noopener"
+          class="tw-font-semibold tw-text-apicuron-bright-purple hover:tw-underline"
+          >{{ account.login }}</a
+        >
+        <span
+          class="tw-text-xs tw-rounded-full tw-px-2 tw-py-0.5"
+          [class]="
+            account.source === 'github_oauth'
+              ? 'tw-bg-green-100 tw-text-green-800'
+              : 'tw-bg-gray-100 tw-text-gray-700'
+          "
+        >
+          {{
+            account.source === "github_oauth"
+              ? "Verified with GitHub"
+              : "From your ORCID record"
+          }}
+        </span>
+        <span class="tw-text-sm tw-text-gray-600"
+          >Linked {{ linkedDate(account) | date: "mediumDate" }}</span
+        >
+        <button
+          *ngIf="unlinkCandidate?.github_id !== account.github_id"
+          type="button"
+          [disabled]="busy"
+          (click)="unlinkCandidate = account"
+          class="tw-ml-auto tw-rounded tw-border tw-border-gray-300 tw-px-3 tw-py-1 tw-text-sm disabled:tw-opacity-50"
+        >
+          Unlink
+        </button>
+      </div>
+
+      <div
+        *ngIf="unlinkCandidate?.github_id === account.github_id"
+        class="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-rounded tw-bg-amber-50 tw-p-2 tw-text-sm"
+      >
+        <span
+          >Unlink github.com/{{ account.login }}? Contributions already credited
+          stay on your profile; new ones from this account will not be
+          credited.</span
+        >
+        <button
+          type="button"
+          [disabled]="busy"
+          (click)="confirmUnlink()"
+          class="tw-rounded tw-bg-red-600 tw-px-3 tw-py-1 tw-text-white disabled:tw-opacity-50"
+        >
+          Unlink
+        </button>
+        <button
+          type="button"
+          [disabled]="busy"
+          (click)="unlinkCandidate = null"
+          class="tw-rounded tw-border tw-border-gray-300 tw-px-3 tw-py-1"
+        >
+          Cancel
+        </button>
+      </div>
+    </li>
+
+    <li
+      *ngFor="let account of suggestedAccounts"
+      class="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-dashed tw-border-gray-300 tw-p-3"
+    >
+      <span class="tw-flex tw-flex-col tw-text-sm">
+        <span>Found on your ORCID record: github.com/{{ account.login }}</span>
+        <span *ngIf="account.pending_report_count" class="tw-text-gray-600">
+          {{ account.pending_report_count }}
+          {{ account.pending_report_count === 1 ? "contribution" : "contributions" }}
+          made with this GitHub account
+          {{ account.pending_report_count === 1 ? "is" : "are" }} waiting to be
+          credited to you.
+        </span>
+      </span>
+      <button
+        type="button"
+        [disabled]="busy"
+        (click)="goToGithub()"
+        class="tw-ml-auto tw-rounded tw-border tw-border-apicuron-bright-purple tw-px-3 tw-py-1 tw-text-sm tw-text-apicuron-bright-purple disabled:tw-opacity-50"
+      >
+        Verify with GitHub
+      </button>
+    </li>
+
+    <li
+      *ngIf="activeAccounts.length === 0 && suggestedAccounts.length === 0 && !error"
+      class="tw-text-sm tw-text-gray-600"
+    >
+      No GitHub account linked yet.
+    </li>
+  </ul>
+
+  <p *ngIf="error" class="tw-whitespace-pre-line tw-text-sm tw-text-red-600">
+    {{ error }}
+  </p>
+
+  <div>
+    <button
+      type="button"
+      [disabled]="busy"
+      (click)="goToGithub()"
+      class="tw-rounded-md tw-bg-apicuron-bright-purple tw-px-3.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-white disabled:tw-opacity-50"
+    >
+      Link a GitHub account
+    </button>
+  </div>
+</section>

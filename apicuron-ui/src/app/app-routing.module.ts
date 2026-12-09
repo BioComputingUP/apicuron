@@ -84,6 +84,20 @@ const routes: Routes = [
   },
   { path: "docs", redirectTo: "/docs/" },
   {
+    // GitHub sends the browser here after the user approves linking a GitHub account
+    path: "link-github/callback",
+    component: MainLayoutComponent,
+    children: [
+      {
+        path: "",
+        loadComponent: () =>
+          import(
+            "./github-link/github-link-callback/github-link-callback.component"
+          ).then((m) => m.GithubLinkCallbackComponent),
+      },
+    ],
+  },
+  {
     path: "api",
     canActivate: [RedirectGuard],
     component: AppComponent,

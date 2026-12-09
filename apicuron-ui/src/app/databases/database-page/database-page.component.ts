@@ -7,7 +7,8 @@ import {
 } from "@angular/core";
 import { ActivatedRoute, ParamMap } from "@angular/router";
 import { LeaderboardOptions } from "projects/apicuron-util/src/lib/leaderboard/interfaces/leaderboard-options";
-import { combineLatest, interval, Observable, of } from "rxjs";
+import { HttpErrorResponse } from "@angular/common/http";
+import { catchError, combineLatest, interval, Observable, of } from "rxjs";
 import { delay, map, pluck, shareReplay, startWith, switchMap, tap } from "rxjs/operators";
 import { BadgeDefFilter } from "../../achievements-def/interfaces/badge-def.filter";
 import { MedalDefFilter } from "../../achievements-def/interfaces/medal-def.filter";
@@ -25,6 +26,7 @@ import { DatabasesService } from "../services/databases.service";
 import { HttpParams } from "@angular/common/http";
 import { CuratorService } from "../../curator/curator.service";
 import { AuthService } from "../../auth/auth.service";
+import { GithubLinkService, githubLinkErrorMessage } from "../../github-link/github-link.service";
 
 interface StatCard extends Record<string, unknown> {
   label: string;
@@ -91,7 +93,8 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
     private badgeDefService: BadgeDefService,
     private medalDefService: MedalDefService,
     private termService: TermsService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private githubLink: GithubLinkService
   ) {}
 
   ngAfterViewInit(): void {
@@ -109,6 +112,13 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
     );
   }
 
+  goToGithub(): void {
+    this.githubLinkError = null;
+    this.githubLink.goToGithub().subscribe({
+      error: (response: HttpErrorResponse) => (this.githubLinkError = githubLinkErrorMessage(response)),
+    });
+  }
+
   more_badges = false;
   more_medals = false;
 
@@ -117,6 +127,9 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
 
   topContributors$: Observable<Array<{ user: User; events_count?: number }>>;
   isLoggedOut$: Observable<boolean>;
+  pendingReportCount$: Observable<number>;
+  canLinkGithub$: Observable<boolean>;
+  githubLinkError: string | null = null;
 
   ngOnInit(): void {
     Observable;
@@ -131,6 +144,26 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
       map((params: ParamMap) => {
         return params.get("resource_id");
       })
+    );
+
+    this.pendingReportCount$ = this.resourceId$.pipe(
+      switchMap((resource_id) =>
+        this.databaseService.get_pending_report_count(resource_id).pipe(catchError(() => of(0)))
+      ),
+      shareReplay(1)
+    );
+
+    // logged in without an active GitHub account; any error hides the call to link
+    this.canLinkGithub$ = this.authService.loggedIn$.pipe(
+      switchMap((loggedIn) =>
+        loggedIn
+          ? this.githubLink.accounts().pipe(
+              map((accounts) => !accounts.some((account) => account.status === "active")),
+              catchError(() => of(false))
+            )
+          : of(false)
+      ),
+      shareReplay(1)
     );
 
     this.stats$ = this.resourceId$.pipe(

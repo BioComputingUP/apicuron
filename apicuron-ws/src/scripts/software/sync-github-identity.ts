@@ -13,7 +13,7 @@ async function bootstrap() {
 
 	const app = await NestFactory.createApplicationContext(AppModule);
 	try {
-		await app.get(GithubIdentitySyncService).syncUser(orcid); // includes reconciliation
+		await app.get(GithubIdentitySyncService).syncUser(orcid);
 		logger.log(`GitHub identity synced for ${orcid}`);
 	} finally {
 		await app.close();

@@ -22,4 +22,7 @@ export default () => ({
 	API_DOCS_PREFIX: '',
 	RELEASE: '2.0.0',
 	GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+	GITHUB_OAUTH_CLIENT_ID: process.env.GITHUB_OAUTH_CLIENT_ID, // GitHub OAuth App for linking GitHub accounts
+	GITHUB_OAUTH_CLIENT_SECRET: process.env.GITHUB_OAUTH_CLIENT_SECRET,
+	GITHUB_OAUTH_REDIRECT_URI: process.env.GITHUB_OAUTH_REDIRECT_URI, // <frontend>/link-github/callback
 });

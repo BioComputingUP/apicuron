@@ -110,6 +110,9 @@ export class PrivateUserEntity {
 	isNewLogin: boolean;
 
 	@Expose()
+	acceptsEmails?: boolean;
+
+	@Expose()
 	affiliation?: string;
 
 	@Expose()

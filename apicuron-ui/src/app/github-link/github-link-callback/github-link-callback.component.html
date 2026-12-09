@@ -1,0 +1,42 @@
+<section class="tw-mx-auto tw-flex tw-max-w-xl tw-flex-col tw-gap-4 tw-px-6 tw-py-16">
+  <h2 class="tw-text-xl tw-font-bold">Link a GitHub account</h2>
+
+  <p *ngIf="outcome === 'linking'" class="tw-text-gray-600">
+    Linking your GitHub account…
+  </p>
+
+  <p *ngIf="outcome === 'linked'" class="tw-text-green-700">
+    Linked github.com/{{ linkedLogin }}.
+  </p>
+
+  <p *ngIf="outcome === 'cancelled'" class="tw-text-gray-700">
+    Linking cancelled.
+  </p>
+
+  <p *ngIf="outcome === 'failed'" class="tw-whitespace-pre-line tw-text-red-600">
+    {{ errorMessage }}
+  </p>
+
+  <ng-container *ngIf="outcome === 'logged-out'">
+    <p class="tw-text-gray-700">
+      You need to be logged in to APICURON to link a GitHub account. Log in,
+      then start linking again from your profile.
+    </p>
+    <div>
+      <button
+        type="button"
+        (click)="logIn()"
+        class="tw-rounded-md tw-bg-apicuron-bright-purple tw-px-3.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-white"
+      >
+        Log in with ORCID
+      </button>
+    </div>
+  </ng-container>
+
+  <a
+    *ngIf="outcome !== 'linking' && outcome !== 'logged-out'"
+    routerLink="/dashboard/profile"
+    class="tw-text-apicuron-bright-purple hover:tw-underline"
+    >Back to your profile</a
+  >
+</section>

@@ -7,5 +7,9 @@ const DSN =
 Sentry.init({
 	dsn: DSN,
 	environment: process.env?.NODE_ENV ?? 'production',
+	integrations: [
+		// Sentry attaches request bodies to error reports; these hold the GitHub code and state
+		Sentry.httpIntegration({ ignoreIncomingRequestBody: (url) => url.includes('/github-link/') }),
+	],
 	// orgId: 1,
 });
