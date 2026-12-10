@@ -104,15 +104,6 @@ export class ComputeWeeklyStatisticsService {
 		resource: PartnerResource,
 		user: User | null = null,
 	): Promise<WeeklyStatisticsDocument> {
-		const reportIsLast = !(await this.reportModel.exists({
-			resource_id: report.resource_id,
-			league: report.league,
-			curator_orcid: report.curator_orcid,
-			timestamp: {
-				$gt: report.timestamp,
-			},
-		}));
-
 		const term = !termDoc
 			? await this.termModel.findOne({
 					resource_id: report.resource_id,
@@ -136,9 +127,7 @@ export class ComputeWeeklyStatisticsService {
 			league_data: report.league_data,
 			resource: report.resource ?? resource,
 		};
-		if (reportIsLast) {
-			setObj.last_contribution = report.timestamp;
-		}
+
 		try {
 			const result = await this.weeklyStatModel.findOneAndUpdate(
 				{
@@ -155,10 +144,13 @@ export class ComputeWeeklyStatisticsService {
 						total_count: 1,
 						total_score: termDoc.score,
 					},
-					$setOnInsert: {
+					$set: setObj,
+					$min: {
 						first_contribution: report.timestamp,
 					},
-					$set: setObj,
+					$max: {
+						last_contribution: report.timestamp,
+					},
 				},
 				{
 					upsert: true,

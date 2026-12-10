@@ -102,7 +102,7 @@ export class ComputeStatisticsService {
 						[term.activity_category + '_score']: scoreIncrement,
 						total_score: scoreIncrement,
 					},
-					$min:{
+					$min: {
 						first_contribution: report.timestamp,
 					},
 					$max: {
@@ -143,6 +143,12 @@ export class ComputeStatisticsService {
 						total_count: reportCount,
 						[term.activity_category + '_score']: scoreIncrement,
 						total_score: scoreIncrement,
+					},
+					$min: {
+						first_contribution: report.timestamp,
+					},
+					$max: {
+						last_contribution: report.timestamp,
 					},
 				},
 			);
