@@ -118,6 +118,14 @@ export class ComputeDetailedStatisticsService {
 
 		stat.total_count += 1;
 		stat.total_score += termDoc.score;
+		stat.first_contribution = updateMinDate(
+			stat.first_contribution,
+			report.timestamp,
+		);
+		stat.last_contribution = updateMaxDate(
+			stat.last_contribution,
+			report.timestamp,
+		);
 
 		const isLastWeek = report.timestamp > getWeekStart() ? 1 : 0;
 		const isLastMonth = report.timestamp > getMonthStart() ? 1 : 0;
@@ -148,7 +156,14 @@ export class ComputeDetailedStatisticsService {
 		} else {
 			stat.activities[actIndex].count += 1;
 			stat.activities[actIndex].score += termDoc.score;
-			stat.activities[actIndex].last_contribution = report.timestamp;
+			stat.activities[actIndex].first_contribution = updateMinDate(
+				stat.activities[actIndex].first_contribution,
+				report.timestamp,
+			);
+			stat.activities[actIndex].last_contribution = updateMaxDate(
+				stat.activities[actIndex].last_contribution,
+				report.timestamp,
+			);
 			stat.activities[actIndex].last_week_count += isLastWeek;
 			stat.activities[actIndex].last_month_count += isLastMonth;
 			stat.activities[actIndex].last_quarter_count += isLastQuarter;

@@ -102,11 +102,13 @@ export class ComputeStatisticsService {
 						[term.activity_category + '_score']: scoreIncrement,
 						total_score: scoreIncrement,
 					},
-					$set: {
+					$min: {
+						first_contribution: report.timestamp,
+					},
+					$max: {
 						last_contribution: report.timestamp,
 					},
 					$setOnInsert: {
-						first_contribution: report.timestamp,
 						curator_orcid,
 						resource_id,
 						league,
@@ -141,6 +143,12 @@ export class ComputeStatisticsService {
 						total_count: reportCount,
 						[term.activity_category + '_score']: scoreIncrement,
 						total_score: scoreIncrement,
+					},
+					$min: {
+						first_contribution: report.timestamp,
+					},
+					$max: {
+						last_contribution: report.timestamp,
 					},
 				},
 			);
