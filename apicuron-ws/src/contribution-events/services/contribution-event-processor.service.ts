@@ -13,6 +13,7 @@ import {
 	InterpretationError,
 	interpretMergedPullRequest,
 } from '../interpretation/github-pr.interpreter';
+import { DEFAULT_SOFTWARE_POLICY_V1 } from '../interpretation/policy/default-software.v1';
 import { ContributionEventsRepository } from '../repository/contribution-events.repository';
 
 @Injectable()
@@ -46,7 +47,7 @@ export class ContributionEventProcessor {
 			if (event.type !== GITHUB_PR_MERGED_TYPE) {
 				throw new InterpretationError(`No interpreter for event type "${event.type}"`);
 			}
-			const intended = interpretMergedPullRequest(event.payload);
+			const intended = interpretMergedPullRequest(event.payload, DEFAULT_SOFTWARE_POLICY_V1);
 
 
             // Insert the intended report to a report or pending report

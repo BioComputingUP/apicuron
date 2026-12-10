@@ -1,9 +1,12 @@
-import { EventOutputTypeSource } from 'src/core/enums';
+import { CreditPolicy, findRule, LabelRule, TypeSource } from './policy/policy.types';
 
 export const INTERPRETER_VERSION = 'github-pr-roles@1';
 export const GITHUB_PR_MERGED_TYPE = 'it.unipd.biocomputingup.github.pull_request.merged';
 
 export class InterpretationError extends Error {}
+
+/** Where the type of an authored credit came from. Same values as APICURON's EventOutputTypeSource. */
+export type CreditTypeSource = 'pr_label' | 'issue_label' | 'none';
 
 // generic structure for the report, TODO: orcid to be resolved 
 export interface IntendedReport {
@@ -12,7 +15,7 @@ export interface IntendedReport {
 	activity_term: string;
 	timestamp: Date;
 	entity_uri: string;
-	type_source?: EventOutputTypeSource; // authored credits only: where the type came from
+	type_source?: CreditTypeSource; // authored credits only: where the type came from
 }
 
 type Account = { id: string; login: string };
@@ -24,34 +27,30 @@ type Activity = {
 	review_object_id?: string;
 };
 
-// hard-coded terms for the activities for now.
+// terms of the rules that always earn the same credit
 const TERMS = {
-	untyped: 'change_shipped',
 	reviewed: 'change_reviewing',
 	discussed: 'technical_discussion',
 	merged: 'change_integration',
 };
 
-// label to activity mapping, order matters cuz bug+feature should be bug_fixing for example
-const TYPE_RULES = [
-	{ term: 'documentation_writing', patterns: ['doc'] },
-	{ term: 'test_writing', patterns: ['test'] },
-	{ term: 'bug_fixing', patterns: ['bug', 'fix'] },
-	{ term: 'feature_building', patterns: ['enhancement', 'feature'] },
-	{ term: 'codebase_maintenance', patterns: ['chore', 'refactor'] },
-];
+const TYPE_SOURCE_RECORDED_AS: Record<TypeSource, CreditTypeSource> = {
+	pr_labels: 'pr_label',
+	closing_issue_labels: 'issue_label',
+};
 
-function typeTermFromLabels(labels: string[]): string | null {
+/** The term of the first rule with a word contained in one of the labels, ignoring case. */
+function termFromLabels(labels: string[], labelRules: LabelRule[]): string | null {
 	const lowered = labels.map((label) => label.toLowerCase());
-	for (const rule of TYPE_RULES) {
-		if (lowered.some((label) => rule.patterns.some((pattern) => label.includes(pattern)))) {
+	for (const rule of labelRules) {
+		if (lowered.some((label) => rule.words.some((word) => label.includes(word)))) {
 			return rule.term; // first match wins
 		}
 	}
 	return null;
 }
 
-export function interpretMergedPullRequest(payload: any): IntendedReport[] {
+export function interpretMergedPullRequest(payload: any, policy: CreditPolicy): IntendedReport[] {
 	const pr = payload?.data?.pull_request;
 	const activities: Activity[] = payload?.data?.activities;
 	if (!pr?.url || !pr?.closed_at || !Array.isArray(activities)) {
@@ -60,7 +59,7 @@ export function interpretMergedPullRequest(payload: any): IntendedReport[] {
 
 	const timestamp = new Date(pr.closed_at);
 	const reports = new Map<string, IntendedReport>(); // key: term + account to avoid duplicates
-	const credit = (account: Account | undefined, activity_term: string, type_source?: EventOutputTypeSource) => {
+	const credit = (account: Account | undefined, activity_term: string, type_source?: CreditTypeSource) => {
 		if (!account?.id) return;
 		const key = `${activity_term}|${account.id}`;
 		if (!reports.has(key)) {
@@ -78,19 +77,23 @@ export function interpretMergedPullRequest(payload: any): IntendedReport[] {
 	const author = activities.find((a) => a.kind === 'opened')?.account;
 	const isAuthor = (account?: Account) => !!author && account?.id === author.id;
 
-    // crediting rules: Author gets credit from PR labels, closed issues labels or the generic untyped one, in this order, once per pr
+	// Author: the term comes from the first type source with a matching label, otherwise the fallback. Once per PR.
 	if (author) {
-		const closingIssueLabels: string[] = (payload.data.relationships ?? []).flatMap(
-			(r: any) => r?.target?.labels ?? [],
-		);
-		const prTerm = typeTermFromLabels(pr.labels ?? []);
-		const issueTerm = prTerm ? null : typeTermFromLabels(closingIssueLabels);
-		const term = prTerm ?? issueTerm ?? TERMS.untyped;
-		const type_source = prTerm
-			? EventOutputTypeSource.PR_LABEL
-			: issueTerm
-			? EventOutputTypeSource.ISSUE_LABEL
-			: EventOutputTypeSource.NONE;
+		const { type_sources, label_rules, fallback_term } = findRule(policy, 'author').params;
+		const labelsBySource: Record<TypeSource, string[]> = {
+			pr_labels: pr.labels ?? [],
+			closing_issue_labels: (payload.data.relationships ?? []).flatMap((r: any) => r?.target?.labels ?? []),
+		};
+		let term = fallback_term.value;
+		let type_source: CreditTypeSource = 'none';
+		for (const source of type_sources.value) {
+			const matched = termFromLabels(labelsBySource[source], label_rules.value);
+			if (matched) {
+				term = matched;
+				type_source = TYPE_SOURCE_RECORDED_AS[source];
+				break;
+			}
+		}
 		credit(author, term, type_source);
 	}
 
@@ -102,7 +105,9 @@ export function interpretMergedPullRequest(payload: any): IntendedReport[] {
 	}
 
 	// Discussion: once each, author excluded. A comment inside the commenter's own review is reviewing.
-	for (const comment of activities.filter((a) => a.kind === 'commented')) {
+	const creditDiscussion = findRule(policy, 'discussion').params.credit_discussion.value;
+	const comments = creditDiscussion ? activities.filter((a) => a.kind === 'commented') : [];
+	for (const comment of comments) {
 		if (isAuthor(comment.account)) continue;
 		const insideOwnReview =
 			comment.channel === 'review_thread' &&
@@ -110,9 +115,10 @@ export function interpretMergedPullRequest(payload: any): IntendedReport[] {
 		if (!insideOwnReview) credit(comment.account, TERMS.discussed);
 	}
 
-	// Merger: no credit for merging one's own PR
+	// Merger: merging one's own PR earns credit only if the policy says so
+	const creditSelfMerge = findRule(policy, 'integration').params.credit_self_merge.value;
 	const merger = activities.find((a) => a.kind === 'merged')?.account;
-	if (!isAuthor(merger)) credit(merger, TERMS.merged);
+	if (creditSelfMerge || !isAuthor(merger)) credit(merger, TERMS.merged);
 
     // sorting for determinism
 	return [...reports.values()].sort(
