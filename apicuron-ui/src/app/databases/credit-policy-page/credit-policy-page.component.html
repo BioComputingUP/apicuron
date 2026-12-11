@@ -1,0 +1,145 @@
+<div class="main-content tw-max-w-4xl" *ngIf="page$ | async as page">
+  <a
+    [routerLink]="['/resources', page.resourceId]"
+    class="tw-text-sm tw-font-bold tw-text-apicuron-purple-500 hover:tw-underline"
+    >← {{ page.resourceName }}</a
+  >
+  <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold tw-mt-2 tw-mb-3">
+    How GitHub contributions to {{ page.resourceName }} are credited
+  </h2>
+
+  <p *ngIf="page.error" class="tw-my-4 tw-text-gray-700">{{ page.error }}</p>
+
+  <ng-container *ngIf="page.policy">
+    <!-- Scope and basics: what this page covers, and the two facts that apply to every credit -->
+    <p class="tw-text-gray-700 tw-leading-relaxed">
+      When a pull request to a GitHub repository of {{ page.resourceName }} is merged, the people who
+      worked on it earn credit as described below. Contributions that {{ page.resourceName }} reports to
+      APICURON itself are credited as submitted and are not covered here.
+    </p>
+    <ul class="tw-my-4 tw-space-y-1 tw-text-gray-700">
+      <li *ngFor="let basic of page.basics" class="tw-flex tw-gap-2">
+        <span class="tw-text-apicuron-purple-500 tw-font-bold" aria-hidden="true">✓</span>
+        <span>{{ basic }}</span>
+      </li>
+    </ul>
+
+    <!-- One card per rule: what you did, what you earn, then the details -->
+    <h3 class="tw-text-xl tw-font-dm-sans tw-font-bold tw-mt-8 tw-mb-3">What earns credit</h3>
+    <div class="tw-space-y-4">
+      <section
+        *ngFor="let card of page.cards"
+        class="tw-bg-white tw-rounded-md tw-border tw-border-gray-200 tw-p-5"
+      >
+        <div class="tw-flex tw-flex-col md:tw-flex-row md:tw-items-start md:tw-justify-between tw-gap-3">
+          <p class="tw-font-bold tw-text-gray-900 md:tw-max-w-md">{{ card.text }}</p>
+          <div class="md:tw-text-right">
+            <p *ngIf="card.earns.length > 1" class="tw-text-xs tw-text-gray-500 tw-mb-1">
+              You earn one of these, depending on the pull request
+            </p>
+            <p *ngIf="card.earns.length === 1" class="tw-text-xs tw-text-gray-500 tw-mb-1">You earn</p>
+            <div class="tw-flex tw-flex-wrap md:tw-justify-end tw-gap-1">
+              <span
+                *ngFor="let name of card.earns"
+                class="tw-text-sm tw-font-bold tw-bg-purple-50 tw-text-apicuron-purple-500 tw-rounded-full tw-px-3 tw-py-0.5"
+                >{{ name }}</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div
+          *ngIf="card.params.length || card.notes.length"
+          class="tw-mt-4 tw-pt-4 tw-border-t tw-border-gray-100 tw-space-y-4 tw-text-sm tw-text-gray-700"
+        >
+          <div *ngFor="let param of card.params">
+            <p>
+              {{ param.text }}
+              <span
+                *ngIf="param.changeable"
+                class="tw-ml-1 tw-text-xs tw-text-gray-500 tw-border tw-border-gray-300 tw-rounded tw-px-1"
+                >adjustable</span
+              >
+            </p>
+
+            <!-- yes / no setting -->
+            <p *ngIf="isBoolean(param.value)" class="tw-mt-1">
+              <span
+                class="tw-text-xs tw-font-bold tw-rounded-full tw-px-2 tw-py-0.5"
+                [ngClass]="param.value ? 'tw-bg-green-100 tw-text-green-800' : 'tw-bg-gray-100 tw-text-gray-700'"
+                >{{ param.value ? "Yes" : "No" }}</span
+              >
+            </p>
+
+            <!-- a single credit -->
+            <p *ngIf="isText(param.value)" class="tw-mt-1">
+              <span
+                class="tw-font-bold tw-bg-purple-50 tw-text-apicuron-purple-500 tw-rounded-full tw-px-3 tw-py-0.5"
+                >{{ termName(page, param.value) }}</span
+              >
+            </p>
+
+            <!-- label rules: which words lead to which credit, first match wins -->
+            <table *ngIf="isLabelRules(param.value)" class="tw-mt-2 tw-w-full sm:tw-w-auto">
+              <thead>
+                <tr class="tw-text-left tw-text-xs tw-text-gray-500">
+                  <th class="tw-font-medium tw-pr-6 tw-pb-1">If a label contains</th>
+                  <th class="tw-font-medium tw-pb-1">You earn</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let labelRule of param.value" class="tw-border-t tw-border-gray-100">
+                  <td class="tw-pr-6 tw-py-1.5">
+                    <ng-container *ngFor="let word of labelRule.words; let last = last">
+                      <code class="tw-bg-gray-100 tw-px-1.5 tw-rounded">{{ word }}</code
+                      ><span *ngIf="!last" class="tw-text-gray-400"> or </span>
+                    </ng-container>
+                  </td>
+                  <td class="tw-py-1.5 tw-font-bold">{{ termName(page, labelRule.term) }}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- an ordered list of places labels are read from -->
+            <ol *ngIf="isList(param.value) && param.value.length" class="tw-mt-1 tw-list-decimal tw-ml-5">
+              <li *ngFor="let source of param.value">{{ labelSourceName(source) }}</li>
+            </ol>
+            <p *ngIf="isList(param.value) && !param.value.length" class="tw-mt-1 tw-italic">
+              None: labels are not read, so every pull request earns the credit for no matching label.
+            </p>
+          </div>
+
+          <ul *ngIf="card.notes.length" class="tw-list-disc tw-ml-5 tw-space-y-1">
+            <li *ngFor="let note of card.notes">{{ note }}</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+    <p *ngIf="page.hasAdjustable" class="tw-mt-3 tw-text-xs tw-text-gray-500">
+      Settings marked
+      <span class="tw-border tw-border-gray-300 tw-rounded tw-px-1">adjustable</span>
+      can be changed by {{ page.resourceName }}.
+    </p>
+
+    <!-- What is out of scope -->
+    <div class="tw-grid md:tw-grid-cols-2 tw-gap-6 tw-mt-8">
+      <div>
+        <h3 class="tw-text-lg tw-font-dm-sans tw-font-bold tw-mb-2">Not credited</h3>
+        <ul class="tw-list-disc tw-ml-5 tw-space-y-1 tw-text-sm tw-text-gray-700">
+          <li *ngFor="let item of page.policy.not_credited">{{ item }}</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="tw-text-lg tw-font-dm-sans tw-font-bold tw-mb-2">Not captured yet (planned)</h3>
+        <ul class="tw-list-disc tw-ml-5 tw-space-y-1 tw-text-sm tw-text-gray-700">
+          <li *ngFor="let item of page.policy.not_captured">{{ item }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="tw-mt-10 tw-pt-4 tw-border-t tw-border-gray-200 tw-text-xs tw-text-gray-500">
+      About this policy: {{ page.policy.id }}, version {{ page.policy.version }} · interpreter
+      {{ page.policy.interpreter }}
+    </p>
+  </ng-container>
+</div>

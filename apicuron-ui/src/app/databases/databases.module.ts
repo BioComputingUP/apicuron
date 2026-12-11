@@ -20,11 +20,13 @@ import { LeaderboardModule } from "../../../projects/apicuron-util/src/lib/leade
 import { FairSharingComponent } from "./fairsharing/fairsharing.component";
 import { FairSharingService } from "./services/fairsharing.service";
 import { NumberCardComponent } from "../components/number-card/number-card.component";
+import { CreditPolicyPageComponent } from "./credit-policy-page/credit-policy-page.component";
 @NgModule({
   declarations: [
     DatabasesPageComponent,
     DatabasePageComponent,
     DatabaseCreateComponent,
+    CreditPolicyPageComponent,
   ],
   imports: [
     CommonModule,

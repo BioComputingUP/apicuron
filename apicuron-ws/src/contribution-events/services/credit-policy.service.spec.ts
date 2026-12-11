@@ -29,6 +29,8 @@ describe('CreditPolicyService.getPublicPolicy', () => {
 
 		expect(result.policy).toBe(DEFAULT_SOFTWARE_POLICY_V1);
 		expect(result.resource_version).toBeNull();
+		expect(result.rule_credits.review).toEqual(['change_reviewing']);
+		expect(result.rule_credits.author[0]).toBe('change_shipped');
 		expect(Object.keys(result.term_names)).toHaveLength(9);
 		expect(result.term_names).toMatchObject({
 			bug_fixing: 'Bug Fixing',

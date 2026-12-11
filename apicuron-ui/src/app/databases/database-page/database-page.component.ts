@@ -128,6 +128,7 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
   topContributors$: Observable<Array<{ user: User; events_count?: number }>>;
   isLoggedOut$: Observable<boolean>;
   pendingReportCount$: Observable<number>;
+  hasCreditPolicy$: Observable<boolean>;
   canLinkGithub$: Observable<boolean>;
   githubLinkError: string | null = null;
 
@@ -144,6 +145,17 @@ export class DatabasePageComponent implements OnInit, AfterViewInit {
       map((params: ParamMap) => {
         return params.get("resource_id");
       })
+    );
+
+    // the credit policy page exists only for resources with a GitHub repository: the endpoint answers 404 for the others
+    this.hasCreditPolicy$ = this.resourceId$.pipe(
+      switchMap((resource_id) =>
+        this.databaseService.get_credit_policy(resource_id).pipe(
+          map(() => true),
+          catchError(() => of(false))
+        )
+      ),
+      shareReplay(1)
     );
 
     this.pendingReportCount$ = this.resourceId$.pipe(

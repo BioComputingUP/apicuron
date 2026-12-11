@@ -9,6 +9,7 @@ import { Term } from "../../models/term.model";
 import { BadgeDef } from "../../models/badge-def.model";
 import { Medal } from "../../models/medal.model";
 import { Resource } from "../../models/resource.model";
+import { CreditPolicyResponse } from "../../interfaces/credit-policy";
 
 type ResourceList = {
   data: Array<Resource>;
@@ -70,6 +71,16 @@ export class DatabasesService {
         { headers: { version: "2" } }
       )
       .pipe(map(({ data }) => data.count));
+  }
+
+  /** The rules that turn the resource's GitHub contributions into credit; 404 when it has no GitHub repository. */
+  get_credit_policy(resource_id: string): Observable<CreditPolicyResponse> {
+    return this.http
+      .get<{ data: CreditPolicyResponse }>(
+        `${this.partnerResourcesPath}/${encodeURIComponent(resource_id)}/credit-policy`,
+        { headers: { version: "2" } }
+      )
+      .pipe(map(({ data }) => data));
   }
 
   get_resource(resource_id: string): Observable<{ data: Resource}> {

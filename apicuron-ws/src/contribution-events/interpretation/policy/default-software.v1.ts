@@ -25,11 +25,6 @@ export const DEFAULT_SOFTWARE_POLICY_V1: CreditPolicy = {
 			id: 'author',
 			text: 'You authored a pull request that was merged.',
 			params: {
-				type_sources: {
-					value: ['pr_labels', 'closing_issue_labels'],
-					changeable: true,
-					text: "The type is taken from the pull request's labels, then from the labels of the issues it closes.",
-				},
 				label_rules: {
 					value: [
 						{ term: 'documentation_writing', words: ['doc'] },
@@ -45,6 +40,11 @@ export const DEFAULT_SOFTWARE_POLICY_V1: CreditPolicy = {
 					value: 'change_shipped',
 					changeable: true,
 					text: 'Without a matching label you earn this credit.',
+				},
+				type_sources: {
+					value: ['pr_labels', 'closing_issue_labels'],
+					changeable: true,
+					text: 'Labels are read from these places, in this order. The first place with a matching label decides your credit.',
 				},
 			},
 		},
