@@ -65,7 +65,7 @@ describe('interpretMergedPullRequest', () => {
 });
 /** The default policy with some parameter values replaced. */
 function policyWith(change: (policy: CreditPolicy) => void): CreditPolicy {
-	const policy: CreditPolicy = JSON.parse(JSON.stringify(DEFAULT_SOFTWARE_POLICY_V1));
+	const policy = JSON.parse(JSON.stringify(DEFAULT_SOFTWARE_POLICY_V1)) as CreditPolicy;
 	change(policy);
 	return policy;
 }

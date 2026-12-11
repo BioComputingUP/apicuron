@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ConflictException, Logger } from '@nestjs/common';
+import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { ContributorIdentifierType, EventOutputKind, EventOutputStatus } from 'src/core/enums';
 import { ContributionEventOutput } from '../entities/contribution-event.entity';
 import { GITHUB_PR_MERGED_TYPE, INTERPRETER_VERSION } from '../interpretation/github-pr.interpreter';
+import { DEFAULT_SOFTWARE_POLICY_V1 } from '../interpretation/policy/default-software.v1';
+import { POLICY_NOT_APPLICABLE_MESSAGE } from '../repository/policy.store';
 import { ContributionEventProcessor } from './contribution-event-processor.service';
 
 const events: any[] = require('../interpretation/__fixtures__/disprot-events.json');
@@ -19,6 +21,7 @@ describe('ContributionEventProcessor', () => {
 	let identityMock: { findOrcidByGithubId: jest.Mock };
 	let submitMock: { insertReport: jest.Mock };
 	let pendingMock: { createPendingReport: jest.Mock };
+	let policyStoreMock: { getEffective: jest.Mock };
 
 	const recordedOutputs = (): ContributionEventOutput[] =>
 		eventsMock.markProcessed.mock.calls[0]?.[2] ?? eventsMock.markFailed.mock.calls[0]?.[2];
@@ -40,15 +43,39 @@ describe('ContributionEventProcessor', () => {
 		identityMock = { findOrcidByGithubId: jest.fn().mockResolvedValue(null) };
 		submitMock = { insertReport: jest.fn().mockResolvedValue(undefined) };
 		pendingMock = { createPendingReport: jest.fn().mockResolvedValue(undefined) };
+		policyStoreMock = {
+			getEffective: jest.fn().mockResolvedValue({
+				policy: DEFAULT_SOFTWARE_POLICY_V1,
+				reference: { id: 'default-software', base_version: 1, resource_version: null },
+			}),
+		};
 		processor = new ContributionEventProcessor(
 			eventsMock as any,
 			identityMock as any,
 			submitMock as any,
 			pendingMock as any,
+			policyStoreMock as any,
 		);
 	});
 
 	afterEach(() => jest.restoreAllMocks());
+
+	it("interprets the event with the policy of the event's resource", async () => {
+		await processor.process('evt_1');
+
+		expect(policyStoreMock.getEffective).toHaveBeenCalledWith('disprot');
+		expect(eventsMock.markProcessed).toHaveBeenCalled();
+	});
+
+	it('marks the event failed and credits nothing when no policy applies to the resource', async () => {
+		policyStoreMock.getEffective.mockRejectedValue(new NotFoundException(POLICY_NOT_APPLICABLE_MESSAGE));
+
+		await processor.process('evt_1');
+
+		expect(eventsMock.markFailed).toHaveBeenCalledWith('evt_1', expect.any(NotFoundException));
+		expect(submitMock.insertReport).not.toHaveBeenCalled();
+		expect(pendingMock.createPendingReport).not.toHaveBeenCalled();
+	});
 
 	it('records contributor_github_id on PENDING outputs', async () => {
 		await processor.process('evt_1');
