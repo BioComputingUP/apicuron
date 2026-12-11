@@ -1,0 +1,38 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Term, TermDocument } from '../../core/schemas/terms.schema';
+import { creditableTerms } from '../interpretation/policy/creditable-terms';
+import { CreditPolicy } from '../interpretation/policy/policy.types';
+import { PolicyStore } from '../repository/policy.store';
+
+export interface PublicCreditPolicy {
+	policy: CreditPolicy;
+	resource_version: number | null;
+	term_names: Record<string, string>;
+}
+
+/** Builds what the public rules page of a resource shows: its policy and the names of the terms it credits. */
+@Injectable()
+export class CreditPolicyService {
+	constructor(
+		private readonly policyStore: PolicyStore,
+		@InjectModel(Term.name) private readonly termModel: Model<TermDocument>,
+	) {}
+
+	async getPublicPolicy(resourceId: string): Promise<PublicCreditPolicy> {
+		const { policy, reference } = await this.policyStore.getEffective(resourceId);
+		const term_names = await this.findTermNames(resourceId, creditableTerms(policy));
+		return { policy, resource_version: reference.resource_version, term_names };
+	}
+
+	/** Each term's display name on the resource, or the term id when the resource has no such term. */
+	private async findTermNames(resourceId: string, terms: string[]): Promise<Record<string, string>> {
+		const found = await this.termModel
+			.find({ resource_id: resourceId, activity_term: { $in: terms } }, { activity_term: 1, activity_name: 1 })
+			.lean();
+		return Object.fromEntries(
+			terms.map((term) => [term, found.find((t) => t.activity_term === term)?.activity_name ?? term]),
+		);
+	}
+}

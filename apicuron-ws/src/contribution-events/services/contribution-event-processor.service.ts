@@ -13,8 +13,8 @@ import {
 	InterpretationError,
 	interpretMergedPullRequest,
 } from '../interpretation/github-pr.interpreter';
-import { DEFAULT_SOFTWARE_POLICY_V1 } from '../interpretation/policy/default-software.v1';
 import { ContributionEventsRepository } from '../repository/contribution-events.repository';
+import { PolicyStore } from '../repository/policy.store';
 
 @Injectable()
 export class ContributionEventProcessor {
@@ -25,6 +25,7 @@ export class ContributionEventProcessor {
 		private readonly identity: GithubIdentityRepository,
 		private readonly submitReportService: SubmitReportService,
 		private readonly pendingReportsService: PendingReportsService,
+		private readonly policyStore: PolicyStore,
 	) {}
 
 	/** Processes events one after another (used for batches). */
@@ -47,7 +48,8 @@ export class ContributionEventProcessor {
 			if (event.type !== GITHUB_PR_MERGED_TYPE) {
 				throw new InterpretationError(`No interpreter for event type "${event.type}"`);
 			}
-			const intended = interpretMergedPullRequest(event.payload, DEFAULT_SOFTWARE_POLICY_V1);
+			const { policy } = await this.policyStore.getEffective(event.resource_id);
+			const intended = interpretMergedPullRequest(event.payload, policy);
 
 
             // Insert the intended report to a report or pending report

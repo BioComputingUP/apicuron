@@ -62,3 +62,16 @@ export function findRule<Id extends CreditRule['id']>(
 	if (!rule) throw new Error(`Policy ${policy.id}@${policy.version} has no "${id}" rule`);
 	return rule;
 }
+
+/** Which policy produced a credit: the base policy version, and the resource's settings version if it has any. */
+export interface PolicyReference {
+	id: string;
+	base_version: number;
+	resource_version: number | null;
+}
+
+/** The policy that applies to a resource, with the reference to record on what it produces. */
+export interface EffectivePolicy {
+	policy: CreditPolicy;
+	reference: PolicyReference;
+}
