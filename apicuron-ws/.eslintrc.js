@@ -28,4 +28,25 @@ module.exports = {
     "@typescript-eslint/no-unsafe-assignment": "error",
     "@typescript-eslint/no-floating-promises": ["error"]
   },
+  // The credit engine is plain TypeScript so it can move out of APICURON as a folder:
+  // no framework, database or APICURON imports, and no relative import that leaves the folder.
+  overrides: [
+    {
+      files: ['src/contribution-events/interpretation/*.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: engineImportBans('../*') }] },
+    },
+    {
+      files: ['src/contribution-events/interpretation/*/*.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: engineImportBans('../../*') }] },
+    },
+  ],
 };
+
+function engineImportBans(leavesTheFolder) {
+  return [
+    {
+      group: ['@nestjs/*', 'mongoose', 'mongodb', 'class-validator', 'class-transformer', 'src/*', leavesTheFolder],
+      message: 'The credit engine (contribution-events/interpretation) must stay free of NestJS, Mongoose and APICURON code.',
+    },
+  ];
+}

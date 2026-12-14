@@ -10,6 +10,14 @@
     </div>
     <!-- Action Buttons -->
     <div class="tw-flex tw-items-center tw-gap-2">
+      <a
+        *ngIf="hasCreditPolicy$ | async"
+        [routerLink]="['/resources', resource.resource_id, 'credit-policy']"
+        class="tw-font-bold tw-px-4 tw-p-2 tw-border-2 tw-border-gray-800 hover:tw-border-apicuron-purple-500 focus:tw-ring-1 focus:tw-border-apicuron-purple-500 tw-rounded-md tw-bg-white hover:tw-bg-purple-50 tw-text-gray-800 hover:tw-text-apicuron-purple-500 tw-flex tw-items-center tw-transition-colors"
+        title="How contributions captured from this resource's GitHub repositories are credited"
+      >
+        How GitHub contributions are credited
+      </a>
       <!-- API Access Button -->
       <a
         routerLink="/api/"
