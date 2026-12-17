@@ -4,6 +4,9 @@ import { Expose, Type } from 'class-transformer';
 import { PrivacyType } from '../../core/enums';
 export class ReportDto {
 	@Expose()
+	report_id: string; // the permanent identifier of the report, which opens its report page
+
+	@Expose()
 	@IsNotEmpty()
 	activity_term: string;
 
