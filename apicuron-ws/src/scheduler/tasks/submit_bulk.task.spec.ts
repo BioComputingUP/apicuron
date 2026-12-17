@@ -215,6 +215,23 @@ describe('SubmitBulkTask', () => {
 			expect(deleteAllDiff.removeReportsNotResubmitted).not.toHaveBeenCalled();
 		});
 
+		it('removes nothing when one report fails, and tells the submitter', async () => {
+			submitReports.insertReport
+				.mockResolvedValueOnce({ alreadyStored: false })
+				.mockRejectedValueOnce(new Error('connection lost'));
+
+			await run({ reports: [REPORT, REPORT] });
+
+			expect(deleteAllDiff.removeReportsNotResubmitted).not.toHaveBeenCalled();
+			expect(notificationBody()).toContain('No existing reports were removed');
+			expect(notificationBody()).toContain('Successfully submitted 1/2');
+			expect(notificationBody()).toContain('InsertionError: connection lost');
+			// the report inserted before the failure still counts in the statistics
+			expect(eventEmitter.emitAsync.mock.calls[0][1].resource_ids).toEqual([
+				'disprot',
+			]);
+		});
+
 		it('limits the number of problems listed in the notification', async () => {
 			const invalid = { ...REPORT, entity_uri: 'https://elsewhere.org/1' };
 

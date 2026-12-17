@@ -419,9 +419,11 @@ export class SubmitBulkTask extends Task {
 			file_read_error,
 		} = await this.process_report_stream(reportStream, deleteAllDiff);
 
-		// a file not read to the end does not hold the whole set, so nothing is removed
+		// resources with inserted or removed reports, to recompute
 		const changedResourceIds = new Set(resource_ids);
-		if (deleteAllDiff && !file_read_error) {
+		// a stored report that failed here, or was not read, would look like not resubmitted
+		const everyReportSucceeded = !file_read_error && errors.length === 0;
+		if (deleteAllDiff && everyReportSucceeded) {
 			const counts = await deleteAllDiff.removeReportsNotResubmitted();
 			getChangedResourceIds(counts).forEach((id) => changedResourceIds.add(id));
 		}
@@ -434,11 +436,15 @@ export class SubmitBulkTask extends Task {
 			);
 		}
 
-		const notification_body = this.build_notification_body(
+		const submissionSummary = this.build_notification_body(
 			errors,
 			success_count,
 			total_report_count,
 		);
+		const notification_body =
+			deleteAllDiff && !everyReportSucceeded
+				? `No existing reports were removed, because some reports could not be submitted. Fix the problems below and submit the file again.\n${submissionSummary}`
+				: submissionSummary;
 
 		await this.notificationsService.create_user_notification(
 			file_read_error ? 'Submission Failed' : 'Submission report',
