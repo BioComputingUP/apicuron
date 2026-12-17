@@ -45,6 +45,11 @@ export type ReportQueryOptions = QueryOptions<Report>;
 	collection: 'reports',
 })
 export class Report implements IUserResourceEntity {
+	// the report's permanent public identifier, set by the server at insert;
+	// optional only until the migration has filled it on reports stored before it existed
+	@Prop({ type: String })
+	report_id?: string;
+
 	@Prop({ required: true, type: String })
 	resource_id: string;
 
@@ -119,6 +124,15 @@ ReportSchema.index(
 	{ unique: true, name: 'unique_index' },
 );
 
+// partial, so the index builds while reports stored before report_id existed lack it
+ReportSchema.index(
+	{ report_id: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { report_id: { $exists: true } },
+		name: 'unique_report_id',
+	},
+);
 ReportSchema.index({ 'metadata.provenance.account.id': 1 });
 ReportSchema.index({ 'metadata.provenance.event_id': 1 });
 

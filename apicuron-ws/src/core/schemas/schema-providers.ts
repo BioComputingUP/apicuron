@@ -27,6 +27,7 @@ import {
 } from './statistics/weekly-statistics.schema';
 import { Notification, NotificationSchema } from './notification.schema';
 import { Report, ReportSchema } from './reports.schema';
+import { ReportTombstone, ReportTombstoneSchema } from './report-tombstone.schema';
 import {
 	PartnerResource,
 	PartnerResourceSchemaFactory,
@@ -99,6 +100,10 @@ export const ModelDefinitions: ModelDefinition[] = [
 	{
 		name: Report.name,
 		schema: ReportSchema,
+	},
+	{
+		name: ReportTombstone.name,
+		schema: ReportTombstoneSchema,
 	},
 	{
 		name: Resource.name,
