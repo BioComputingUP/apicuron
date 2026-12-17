@@ -15,7 +15,7 @@ import {
 	ReportOrigin,
 } from '../../core/schemas/components/report-metadata.schema';
 import { Report, ReportModel } from '../../core/schemas/reports.schema';
-import { createReportMetadata } from '../../util/report-metadata.helper';
+import { getReportKey, ReportKey } from '../../util/report-key.helper';
 import { SubmitReportDto, SubmitReportsDto } from '../dto/submit-report.dto';
 import {
 	AllResourceReportsDeletedEvent,
@@ -28,6 +28,7 @@ import {
 
 import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 import { PartnerResourcesService } from '../../resources/partner-resources/services/partner-resources.service';
+import { ReportIdentityService } from './report-identity.service';
 import { ReportValidatorService } from './report-validator.service';
 /**
  * Names the fields of the unique report index, so the submitter can find the existing report.
@@ -41,6 +42,10 @@ function describeReportKey(report?: Partial<Record<keyof Report, unknown>>) {
 			? report.timestamp.toISOString()
 			: report.timestamp;
 	return `a report with resource_id "${report.resource_id}", league "${report.league}", entity_uri "${report.entity_uri}", activity_term "${report.activity_term}", curator_orcid "${report.curator_orcid}" and timestamp "${timestamp}"`;
+}
+
+function describeExistingReportId(report_id?: string) {
+	return report_id ? ` as report_id "${report_id}"` : '';
 }
 
 type InsertManyReportsResult = Omit<InsertManyResult<Report>, 'insertedIds'> & {
@@ -61,6 +66,7 @@ export class SubmitReportService {
 		protected eventEmitter: EventEmitter2,
 		protected resourceService: PartnerResourcesService,
 		protected reportValidator: ReportValidatorService,
+		protected reportIdentity: ReportIdentityService,
 	) {}
 
 	logger = new Logger(SubmitReportService.name);
@@ -144,12 +150,14 @@ export class SubmitReportService {
 		origin: ReportOrigin = ReportOrigin.SUBMISSION,
 		provenance?: Provenance,
 	): Promise<InsertReportResult> {
+		let validatedReport: Report | undefined; // known to the catch, to find the duplicate
 		try {
 			const { resource, user, term, report, league_data } =
 				await this.reportValidator.validateReport(submittedReport);
-			// overwrites any metadata the submitted body carried
-			report.metadata = createReportMetadata(origin, provenance);
+			validatedReport = report;
+			await this.reportIdentity.assignIdentities([report], origin, provenance);
 			await this.reportModel.create(report);
+			await this.reportIdentity.deleteTombstonesOfRestored([report]);
 
 			const emitEvent = async () => {
 				const payload: IReportSubmittedEventPayload = {
@@ -167,11 +175,18 @@ export class SubmitReportService {
 			return { report, callback: emitEvent };
 		} catch (error) {
 			if (error instanceof MongoServerError && error.code === 11000) {
+				const existing_report_id =
+					validatedReport && (await this.findReportIdByKey(validatedReport));
 				const message = `Duplicate report: ${describeReportKey(
 					error.keyValue,
-				)} already exists`;
+				)} already exists${describeExistingReportId(existing_report_id)}`;
 				this.logger.warn(message);
-				throw new ConflictException(message);
+				throw new ConflictException({
+					statusCode: 409,
+					error: 'Conflict',
+					message,
+					existing_report_id,
+				});
 			}
 			if (error instanceof BadRequestException) {
 				throw error;
@@ -210,21 +225,18 @@ export class SubmitReportService {
 				);
 			}
 
-			// every caller of insertReports submits reports; overwrites any metadata the submitted body carried
-			const recorded_at = new Date();
-			reportDocuments = validatedReports.map((reportEntry) => {
-				reportEntry.report.metadata = createReportMetadata(
-					ReportOrigin.SUBMISSION,
-					undefined,
-					recorded_at,
-				);
-				return reportEntry.report;
-			});
+			// every caller of insertReports submits reports
+			reportDocuments = validatedReports.map(({ report }) => report);
+			await this.reportIdentity.assignIdentities(
+				reportDocuments,
+				ReportOrigin.SUBMISSION,
+			);
 
 			const { insertedCount, acknowledged } = await this.reportModel.insertMany(
 				reportDocuments,
 				{ rawResult: true },
 			);
+			await this.reportIdentity.deleteTombstonesOfRestored(reportDocuments);
 			const emitEvent = async () => {
 				await this.eventEmitter.emitAsync(ManyReportsSubmittedEvent, {
 					reports: reportDocuments,
@@ -264,6 +276,12 @@ export class SubmitReportService {
 				const writeErrors =
 					err instanceof MongoBulkWriteError ? [err.writeErrors].flat() : [];
 				const duplicateIndex = writeErrors[0]?.index;
+				await this.reportIdentity.deleteTombstonesOfRestored(
+					reportDocuments.slice(0, insertedCount),
+				);
+				const duplicate = reportDocuments[duplicateIndex];
+				const existing_report_id =
+					duplicate && (await this.findReportIdByKey(duplicate));
 				const deletedCount = Object.values(deleteResponses).reduce(
 					(total, response) => total + (response?.deletedCount ?? 0),
 					0,
@@ -271,9 +289,9 @@ export class SubmitReportService {
 				const message =
 					`Duplicate report${
 						duplicateIndex !== undefined ? ` at index ${duplicateIndex}` : ''
-					}: ${describeReportKey(
-						reportDocuments[duplicateIndex],
-					)} already exists. ${insertedCount} report(s) preceding it were inserted` +
+					}: ${describeReportKey(duplicate)} already exists${describeExistingReportId(
+						existing_report_id,
+					)}. ${insertedCount} report(s) preceding it were inserted` +
 					(deletedCount > 0
 						? `, and the ${deletedCount} report(s) removed by delete_all are not restored`
 						: '');
@@ -284,6 +302,7 @@ export class SubmitReportService {
 					message,
 					insertedCount,
 					deletedReports: deleteResponses,
+					existing_report_id,
 				});
 			}
 			if (err instanceof HttpException) {
@@ -296,5 +315,13 @@ export class SubmitReportService {
 				'An internal error occured when submitting the reports',
 			);
 		}
+	}
+
+	/** The report_id of the stored report with this key, so a duplicate can point to it. */
+	private async findReportIdByKey(key: ReportKey): Promise<string | undefined> {
+		const existing = await this.reportModel
+			.findOne(getReportKey(key), { report_id: 1 })
+			.lean();
+		return existing?.report_id;
 	}
 }

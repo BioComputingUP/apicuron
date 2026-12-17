@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 import { SubmitReportsDto } from '../dto/submit-report.dto';
+import { ReportIdentityService } from './report-identity.service';
 import { SubmitReportService } from './submit-reports.service';
 
 describe('SubmitReportService', () => {
@@ -31,6 +32,7 @@ describe('SubmitReportService', () => {
 		insertMany: jest.Mock;
 		deleteMany: jest.Mock;
 		create: jest.Mock;
+		findOne: jest.Mock;
 	};
 	let eventEmitterMock: { emitAsync: jest.Mock };
 	let resourcesMock: { get_resource: jest.Mock };
@@ -46,6 +48,18 @@ describe('SubmitReportService', () => {
 			{ insertedCount } as any,
 		);
 
+	// no key was removed before, so every report is created
+	const tombstoneModelMock = {
+		find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
+		deleteMany: jest.fn(),
+	};
+	const createdMetadata = (fields: object = {}) => ({
+		recorded_at: expect.any(Date),
+		origin: 'submission',
+		history: [{ type: 'created', at: expect.any(Date) }],
+		...fields,
+	});
+
 	beforeEach(() => {
 		reportModelMock = {
 			insertMany: jest
@@ -55,6 +69,9 @@ describe('SubmitReportService', () => {
 				.fn()
 				.mockResolvedValue({ deletedCount: 5, acknowledged: true }),
 			create: jest.fn(),
+			findOne: jest
+				.fn()
+				.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
 		};
 		eventEmitterMock = { emitAsync: jest.fn().mockResolvedValue([]) };
 		resourcesMock = {
@@ -73,6 +90,7 @@ describe('SubmitReportService', () => {
 			eventEmitterMock as any,
 			resourcesMock as any,
 			validatorMock as any,
+			new ReportIdentityService(tombstoneModelMock as any),
 		);
 	});
 
@@ -185,7 +203,7 @@ describe('SubmitReportService', () => {
 			await service.insertReport(REPORT as any);
 
 			const { metadata } = created();
-			expect(metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+			expect(metadata).toEqual(createdMetadata());
 			expect(metadata.recorded_at.getTime()).toBeGreaterThanOrEqual(before.getTime());
 		});
 
@@ -197,11 +215,9 @@ describe('SubmitReportService', () => {
 				PROVENANCE,
 			);
 
-			expect(created().metadata).toEqual({
-				recorded_at: expect.any(Date),
-				origin: 'interpretation',
-				provenance: PROVENANCE,
-			});
+			expect(created().metadata).toEqual(
+				createdMetadata({ origin: 'interpretation', provenance: PROVENANCE }),
+			);
 		});
 
 		it('records every report of a batch as a submission with one recording time', async () => {
@@ -210,7 +226,7 @@ describe('SubmitReportService', () => {
 			const docs = inserted();
 			expect(docs).toHaveLength(3);
 			for (const doc of docs) {
-				expect(doc.metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+				expect(doc.metadata).toEqual(createdMetadata());
 				expect(doc.metadata.recorded_at).toBe(docs[0].metadata.recorded_at);
 			}
 		});
@@ -225,7 +241,7 @@ describe('SubmitReportService', () => {
 			await service.insertReports(submission());
 
 			for (const doc of [created(), ...inserted()]) {
-				expect(doc.metadata).toEqual({ recorded_at: expect.any(Date), origin: 'submission' });
+				expect(doc.metadata).toEqual(createdMetadata());
 				expect(doc.metadata.recorded_at.getFullYear()).not.toBe(2000);
 			}
 		});
