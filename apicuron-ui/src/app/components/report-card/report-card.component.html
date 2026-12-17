@@ -19,23 +19,30 @@
   <h3
     class="tw-text-gray-800 tw-font-dm-sans tw-text-sm sm:tw-text-base tw-font-semibold hover:tw-underline"
   >
-    <a [href]="report.entity_uri" target="_blank" rel="noopener noreferrer"
-      >{{ term.name }}
-      <svg-icon
-        src="assets/svg/external-link.svg"
-        svgClass="tw-text-gray-800 tw-h-3 tw-w-3 tw-inline"
-      ></svg-icon>
-    </a>
+    <a [routerLink]="report.report_id ? ['/reports', report.report_id] : null">{{
+      term.name
+    }}</a>
   </h3>
   <div
     class="tw-text-xs tw-text-gray-500 tw-font-mono tw-truncate sm:tw-mb-2"
     title="{{ report.entity_uri }}"
   >
-    {{ entity_name }}
+    @if (isWebAddress(report.entity_uri)) {
+      <a
+        [href]="report.entity_uri"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="tw-text-blue-700 hover:tw-underline"
+        >{{ readableAddress(report.entity_uri) }}</a
+      >
+    } @else {
+      {{ report.entity_uri }}
+    }
   </div>
   <span class="tw-text-xs tw-text-slate-500 tw-font-medium tw-font-dm-sans">
     {{ report.formattedDate }}
   </span>
+  <report-link [reportId]="report.report_id"></report-link>
 
   <!-- Description with custom tooltip -->
   <p

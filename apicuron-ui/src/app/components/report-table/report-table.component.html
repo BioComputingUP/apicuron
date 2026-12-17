@@ -13,6 +13,9 @@
             <th class="tw-whitespace-nowrap tw-px-4 tw-py-2 tw-font-medium tw-text-gray-900">
                 Score
             </th>
+            <th class="tw-whitespace-nowrap tw-px-4 tw-py-2 tw-font-medium tw-text-gray-900">
+                Report ID
+            </th>
         </tr>
     </thead>
 
@@ -31,6 +34,9 @@
             </td>
             <td class="tw-whitespace-nowrap tw-px-4 tw-py-2 tw-text-gray-700">
                 {{ report.term.score }}
+            </td>
+            <td class="tw-whitespace-nowrap tw-px-4 tw-py-2">
+                <report-link [reportId]="report.report_id"></report-link>
             </td>
         </tr>
 

@@ -5,6 +5,7 @@ import { Term } from "src/app/models/term.model";
 
 export class Report implements Deserializable {
     deserialize(input: any): this {
+        this.report_id = input.report_id
         this.name = input.activity_term
         this.activity_term = input.activity_term
         this.term = input.term || null
@@ -31,6 +32,7 @@ export class Report implements Deserializable {
     }
 
 
+    report_id?: string // the permanent identifier of the report, which opens its report page
     name: string
     activity_term: string
     term?: Term
