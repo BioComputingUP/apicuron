@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 import { SubmitReportsDto } from '../dto/submit-report.dto';
+import {
+	BulkSubmissionEvent,
+	ManyReportsSubmittedEvent,
+} from '../events/events';
 import { ReportIdentityService } from './report-identity.service';
 import { SubmitReportService } from './submit-reports.service';
 
@@ -86,9 +90,11 @@ describe('SubmitReportService', () => {
 		tombstoneModelMock = { find: jest.fn(), deleteMany: jest.fn() };
 		storedTombstones([]);
 		reportModelMock = {
-			insertMany: jest
-				.fn()
-				.mockResolvedValue({ insertedCount: 3, acknowledged: true }),
+			// every report given is inserted
+			insertMany: jest.fn(async (docs: unknown[]) => ({
+				insertedCount: docs.length,
+				acknowledged: true,
+			})),
 			find: jest.fn().mockReturnValue({
 				lean: jest.fn().mockResolvedValue([STORED_REPORT]),
 			}),
@@ -222,6 +228,159 @@ describe('SubmitReportService', () => {
 				service.insertReports(submission({ delete_all: ['disprot'] })),
 			).rejects.toBeInstanceOf(BadRequestException);
 			expect(reportRemovalMock.removeReports).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('delete_all', () => {
+		// a submitted report of disprot with its own entity, stored or not depending on the test
+		const reportOf = (entity: string, fields: object = {}) => ({
+			...REPORT,
+			entity_uri: `https://identifiers.org/disprot:${entity}`,
+			...fields,
+		});
+		// what startDeleteAllDiff reads for the stored reports: the key and the document _id
+		const storedSubmittedReports = (reports: object[]) =>
+			reportModelMock.find.mockReturnValue({
+				lean: jest.fn().mockResolvedValue(reports),
+			});
+		const inserted = () => reportModelMock.insertMany.mock.calls[0][0];
+		// the event names emitted, in order
+		const emittedEvents = () =>
+			eventEmitterMock.emitAsync.mock.calls.map(([name]) => name);
+
+		it('reads only the submitted reports of the listed resources', async () => {
+			await service.startDeleteAllDiff(['disprot']);
+
+			expect(reportModelMock.find).toHaveBeenCalledWith(
+				{ resource_id: { $in: ['disprot'] }, 'metadata.origin': 'submission' },
+				'resource_id league entity_uri activity_term curator_orcid timestamp',
+			);
+		});
+
+		it('refuses an unknown resource before writing anything', async () => {
+			resourcesMock.get_resource.mockResolvedValue(null);
+
+			await expect(
+				service.insertReports(submission({ delete_all: ['unknown'] })),
+			).rejects.toBeInstanceOf(BadRequestException);
+			expect(reportModelMock.insertMany).not.toHaveBeenCalled();
+			expect(reportRemovalMock.removeReports).not.toHaveBeenCalled();
+		});
+
+		it('inserts the new reports, leaves the resubmitted ones and removes the others', async () => {
+			storedSubmittedReports([
+				{ _id: 'resubmitted-id', ...reportOf('DP00001') },
+				{ _id: 'not-resubmitted-id', ...reportOf('DP00002') },
+			]);
+			const newReport = reportOf('DP00003');
+
+			const result = await service.insertReports(
+				submission({
+					reports: [reportOf('DP00001'), newReport] as any,
+					delete_all: ['disprot'],
+				}),
+			);
+
+			expect(inserted()).toEqual([expect.objectContaining({ entity_uri: newReport.entity_uri })]);
+			expect(reportRemovalMock.removeReports).toHaveBeenCalledWith({
+				_id: { $in: ['not-resubmitted-id'] },
+			});
+			expect(result.insertedCount).toBe(1);
+			expect(result.alreadyStoredCount).toBe(1);
+			expect(result.deletedReports.disprot).toMatchObject({
+				alreadyStored: 1,
+				inserted: 1,
+				removed: 1,
+			});
+		});
+
+		it('writes nothing and recomputes nothing when the same reports are resubmitted', async () => {
+			storedSubmittedReports([{ _id: 'stored-id', ...reportOf('DP00001') }]);
+
+			const result = await service.insertReports(
+				submission({ reports: [reportOf('DP00001')] as any, delete_all: ['disprot'] }),
+			);
+
+			expect(inserted()).toEqual([]);
+			expect(reportRemovalMock.removeReports).not.toHaveBeenCalled();
+			expect(result.alreadyStoredCount).toBe(1);
+			expect(eventEmitterMock.emitAsync).not.toHaveBeenCalled();
+		});
+
+		it('recomputes a changed delete_all resource whole and applies the reports of other resources one by one', async () => {
+			storedSubmittedReports([]);
+			const ofPdb = reportOf('DP00002', { resource_id: 'pdb' });
+
+			await service.insertReports(
+				submission({
+					reports: [reportOf('DP00001'), ofPdb] as any,
+					delete_all: ['disprot'],
+				}),
+			);
+
+			expect(emittedEvents()).toEqual([ManyReportsSubmittedEvent, BulkSubmissionEvent.name]);
+			const [[, manyReports], [, bulk]] = eventEmitterMock.emitAsync.mock.calls;
+			expect(manyReports.reports.map((report) => report.resource_id)).toEqual(['pdb']);
+			expect(bulk.resource_ids).toEqual(['disprot']);
+		});
+
+		it('removes nothing when a duplicate stops the insert', async () => {
+			reportModelMock.insertMany.mockRejectedValue(duplicateError(0, 0));
+
+			await service
+				.insertReports(submission({ delete_all: ['disprot'] }))
+				.catch(() => null);
+
+			expect(reportRemovalMock.removeReports).not.toHaveBeenCalled();
+		});
+
+		it('names a duplicate by its index in the submission, counting the resubmitted reports', async () => {
+			storedSubmittedReports([{ _id: 'stored-id', ...reportOf('DP00001') }]);
+			// inserted: DP00002 then DP00003, which is the duplicate, at index 2 of the submission
+			reportModelMock.insertMany.mockRejectedValue(duplicateError(1, 1));
+
+			const error = (await service
+				.insertReports(
+					submission({
+						reports: [reportOf('DP00001'), reportOf('DP00002'), reportOf('DP00003')] as any,
+						delete_all: ['disprot'],
+					}),
+				)
+				.catch((err) => err)) as ConflictException;
+
+			expect(error.message).toMatch(/^Duplicate report at index 2: .*DP00003/);
+		});
+
+		it('does not insert a single report already stored for a delete_all resource', async () => {
+			storedSubmittedReports([{ _id: 'stored-id', ...REPORT }]);
+			const deleteAllDiff = await service.startDeleteAllDiff(['disprot']);
+
+			const result = await service.insertReport(REPORT as any, {
+				preventEvents: true,
+				deleteAllDiff,
+			});
+
+			expect(result.alreadyStored).toBe(true);
+			expect(reportModelMock.create).not.toHaveBeenCalled();
+			expect(await deleteAllDiff.removeReportsNotResubmitted()).toEqual({
+				disprot: { alreadyStored: 1, inserted: 0, removed: 0 },
+			});
+		});
+
+		it('counts a single inserted report for its delete_all resource', async () => {
+			storedSubmittedReports([]);
+			const deleteAllDiff = await service.startDeleteAllDiff(['disprot']);
+
+			const result = await service.insertReport(REPORT as any, {
+				preventEvents: true,
+				deleteAllDiff,
+			});
+
+			expect(result.alreadyStored).toBe(false);
+			expect(reportModelMock.create).toHaveBeenCalledTimes(1);
+			expect(await deleteAllDiff.removeReportsNotResubmitted()).toEqual({
+				disprot: { alreadyStored: 0, inserted: 1, removed: 0 },
+			});
 		});
 	});
 

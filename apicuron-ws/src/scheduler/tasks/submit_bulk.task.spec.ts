@@ -169,6 +169,52 @@ describe('SubmitBulkTask', () => {
 			expect(submitReports.startDeleteAllDiff).toHaveBeenCalled();
 		});
 
+		it('counts an already stored report as a success and recomputes nothing when nothing changed', async () => {
+			submitReports.insertReport.mockResolvedValue({ alreadyStored: true });
+			deleteAllDiff.removeReportsNotResubmitted.mockResolvedValue({
+				disprot: { alreadyStored: 1, inserted: 0, removed: 0 },
+			});
+
+			await run({ reports: [REPORT] });
+
+			expect(notificationBody()).toContain('Successfully submitted 1/1');
+			expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+		});
+
+		it('recomputes a resource that only had reports removed', async () => {
+			submitReports.insertReport.mockResolvedValue({ alreadyStored: true });
+			deleteAllDiff.removeReportsNotResubmitted.mockResolvedValue({
+				disprot: { alreadyStored: 1, inserted: 0, removed: 2 },
+			});
+
+			await run({ reports: [REPORT] });
+
+			expect(eventEmitter.emitAsync).toHaveBeenCalledTimes(1);
+			expect(eventEmitter.emitAsync.mock.calls[0][1].resource_ids).toEqual([
+				'disprot',
+			]);
+		});
+
+		it('removes nothing when the file cannot be read to the end while inserting', async () => {
+			// the pre-check reads the whole file, the insertion pass fails after one report
+			jest
+				.spyOn(task as any, 'build_report_stream')
+				.mockReturnValueOnce(Readable.from([{ report: REPORT, errors: [] }]))
+				.mockReturnValueOnce(
+					Readable.from(
+						(async function* () {
+							yield { report: REPORT, errors: [] };
+							throw new Error('Unexpected end of file');
+						})(),
+					),
+				);
+
+			await run({ reports: [REPORT] });
+
+			expect(submitReports.insertReport).toHaveBeenCalledTimes(1);
+			expect(deleteAllDiff.removeReportsNotResubmitted).not.toHaveBeenCalled();
+		});
+
 		it('limits the number of problems listed in the notification', async () => {
 			const invalid = { ...REPORT, entity_uri: 'https://elsewhere.org/1' };
 
