@@ -48,11 +48,25 @@ describe('SubmitReportService', () => {
 			{ insertedCount } as any,
 		);
 
-	// no key was removed before, so every report is created
-	const tombstoneModelMock = {
-		find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-		deleteMany: jest.fn(),
-	};
+	let tombstoneModelMock: { find: jest.Mock; deleteMany: jest.Mock };
+	const storedTombstones = (tombstones: object[]) =>
+		tombstoneModelMock.find.mockReturnValue({
+			lean: jest.fn().mockResolvedValue(tombstones),
+		});
+	const tombstoneOf = (report: object, report_id: string) => ({
+		...report,
+		report_id,
+		recorded_at: new Date('2024-01-10'),
+		removed_at: new Date('2024-02-05'),
+		history: [
+			{ type: 'created', at: new Date('2024-01-10') },
+			{ type: 'removed', at: new Date('2024-02-05') },
+		],
+	});
+	const storedReportId = (report_id: string) =>
+		reportModelMock.findOne.mockReturnValue({
+			lean: jest.fn().mockResolvedValue({ report_id }),
+		});
 	const createdMetadata = (fields: object = {}) => ({
 		recorded_at: expect.any(Date),
 		origin: 'submission',
@@ -61,6 +75,9 @@ describe('SubmitReportService', () => {
 	});
 
 	beforeEach(() => {
+		// by default no key was removed before, so every report is created
+		tombstoneModelMock = { find: jest.fn(), deleteMany: jest.fn() };
+		storedTombstones([]);
 		reportModelMock = {
 			insertMany: jest
 				.fn()
@@ -123,6 +140,36 @@ describe('SubmitReportService', () => {
 				message: `Duplicate report at index 2: ${REPORT_KEY} already exists. 2 report(s) preceding it were inserted, and the 5 report(s) removed by delete_all are not restored`,
 				insertedCount: 2,
 				deletedReports: { disprot: { deletedCount: 5, acknowledged: true } },
+			});
+		});
+
+		it('deletes the tombstones of the restored reports inserted before a duplicate only', async () => {
+			const first = { ...REPORT, entity_uri: 'https://identifiers.org/disprot:DP00001' };
+			const second = { ...REPORT, entity_uri: 'https://identifiers.org/disprot:DP00002' };
+			storedTombstones([tombstoneOf(first, 'id-first'), tombstoneOf(second, 'id-second')]);
+			reportModelMock.insertMany.mockRejectedValue(duplicateError(1, 1));
+
+			await service
+				.insertReports(submission({ reports: [first, second] as any }))
+				.catch(() => null);
+
+			expect(tombstoneModelMock.deleteMany).toHaveBeenCalledTimes(1);
+			expect(tombstoneModelMock.deleteMany).toHaveBeenCalledWith({
+				report_id: { $in: ['id-first'] },
+			});
+		});
+
+		it('names the report_id of the existing report in a duplicate conflict', async () => {
+			storedReportId('existing-id');
+			reportModelMock.insertMany.mockRejectedValue(duplicateError(0, 0));
+
+			const error = (await service
+				.insertReports(submission())
+				.catch((err) => err)) as ConflictException;
+
+			expect(error.getResponse()).toMatchObject({
+				existing_report_id: 'existing-id',
+				message: expect.stringContaining('already exists as report_id "existing-id"'),
 			});
 		});
 
@@ -248,6 +295,25 @@ describe('SubmitReportService', () => {
 	});
 
 	describe('insertReport', () => {
+		it('names the report_id of the existing report in a duplicate conflict', async () => {
+			storedReportId('existing-id');
+			reportModelMock.create.mockRejectedValue(
+				Object.assign(
+					new MongoServerError({ message: 'E11000', code: 11000 }),
+					{ keyValue: REPORT },
+				),
+			);
+
+			const error = (await service
+				.insertReport(REPORT as any)
+				.catch((err) => err)) as ConflictException;
+
+			expect(error.message).toBe(
+				`Duplicate report: ${REPORT_KEY} already exists as report_id "existing-id"`,
+			);
+			expect(error.getResponse()).toMatchObject({ existing_report_id: 'existing-id' });
+		});
+
 		it('turns a duplicate report into a conflict naming its key', async () => {
 			reportModelMock.create.mockRejectedValue(
 				Object.assign(
