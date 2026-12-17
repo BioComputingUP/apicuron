@@ -2,6 +2,7 @@ import { CommonModule } from "@angular/common";
 import { ChangeDetectionStrategy, Component, Input } from "@angular/core";
 import { Report } from "src/app/models/report.model";
 import { Term } from "src/app/models/term.model";
+import { readableAddress } from "src/app/reports/helpers/entity-address";
 
 export interface ContributionRow {
   activity: string;
@@ -19,7 +20,7 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
     activity: term?.activity_name || report.activity_term,
     description: term?.description ?? "",
     url,
-    displayUrl: url.replace(/^[a-z][a-z0-9+.-]*:\/\/(www\.)?/i, ""),
+    displayUrl: readableAddress(url),
     date: report.timestamp,
   };
 }

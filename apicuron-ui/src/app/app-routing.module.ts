@@ -51,6 +51,20 @@ const routes: Routes = [
         (m) => m.CuratorRegistryModule,
       ),
   },
+  {
+    // the permanent address of a report
+    path: "reports/:reportId",
+    component: MainLayoutComponent,
+    children: [
+      {
+        path: "",
+        loadComponent: () =>
+          import("./reports/report-page/report-page.component").then(
+            (m) => m.ReportPageComponent,
+          ),
+      },
+    ],
+  },
   // Old route names, kept so existing links and records keep working
   legacyPathRedirect("databases", "resources"),
   legacyPathRedirect("curators", "contributors"),
