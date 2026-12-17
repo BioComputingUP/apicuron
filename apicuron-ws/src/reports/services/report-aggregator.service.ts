@@ -102,12 +102,9 @@ export class ReportAggregatorService implements Aggregator {
 
 		return;
 	}
-	async deleteLeague(resource_id: string, league: string) {
-		const { deletedCount } = await this.reportModel.deleteMany({
-			resource_id,
-			league,
-		});
-		return deletedCount;
+	// the league's reports are removed by PartnerResourcesService.deleteLeague, before this event
+	deleteLeague(): number {
+		return 0;
 	}
 	async updatedLeague(leagueUpdated: LeagueUpdatedEvent) {
 		let count = 0;
@@ -209,11 +206,9 @@ export class ReportAggregatorService implements Aggregator {
 			{ $set: { term: term } },
 		);
 	}
-	async termDeleted(term: TermDocument) {
-		await this.reportModel.deleteMany({
-			activity_term: term.activity_term,
-			resource_id: term.resource_id,
-		});
+	// the term's reports are removed by TermsService.deleteTerm, before this event
+	termDeleted(): void {
+		return;
 	}
 	async updatedResource(resource: PartnerResource): Promise<void> {
 		this.logger.debug(`received resource with this logo: ${resource.logo}`);

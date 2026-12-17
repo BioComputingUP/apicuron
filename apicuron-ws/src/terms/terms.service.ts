@@ -8,7 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, QueryOptions } from 'mongoose';
 import { assertIsDefined } from 'src/util/type-assertion.helper';
 import { IResourceEntity } from '../core/interfaces/user-resource-entity';
-import { Report, ReportDocument } from '../core/schemas/reports.schema';
+import { ReportRemovalService } from '../core/services/report-removal.service';
 import { Term, TermDocument } from '../core/schemas/terms.schema';
 import { PartnerResourcesService } from '../resources/partner-resources/services/partner-resources.service';
 import { CreateTermDto } from './dto/createTerm.dto';
@@ -21,7 +21,7 @@ import { getRelatedReportFilter } from './helpers/related-report';
 export class TermsService {
 	constructor(
 		@InjectModel(Term.name) protected termModel: Model<TermDocument>,
-		@InjectModel(Report.name) protected reportModel: Model<ReportDocument>,
+		protected reportRemoval: ReportRemovalService,
 		protected eventEmitter: EventEmitter2,
 		protected resourceService: PartnerResourcesService,
 	) {}
@@ -146,7 +146,7 @@ export class TermsService {
 		const term = await this.termModel.findOneAndDelete(deleteTerm);
 
 		if (!!term) {
-			await this.reportModel.deleteMany(getRelatedReportFilter(term));
+			await this.reportRemoval.removeReports(getRelatedReportFilter(term));
 
 			await this.eventEmitter.emitAsync(
 				TermDeletedEvent.name,

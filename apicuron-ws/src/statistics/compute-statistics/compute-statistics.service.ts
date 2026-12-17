@@ -11,6 +11,7 @@ import {
 import { TermDocument } from '../../core/schemas/terms.schema';
 import { UserDocument } from '../../core/schemas/user.schema';
 import { PartnerResourcesService } from '../../resources/partner-resources/services/partner-resources.service';
+import { ReportRemovalService } from '../../core/services/report-removal.service';
 import { updateMaxDate, updateMinDate } from '../../util/date.helper';
 import {
 	computeAggregatePrivacyField,
@@ -24,7 +25,7 @@ import {
 export class ComputeStatisticsService {
 	logger = new Logger(ComputeStatisticsService.name);
 	constructor(
-		@InjectModel(Report.name) protected reportModel: Model<ReportDocument>,
+		private reportRemoval: ReportRemovalService,
 		@InjectModel(Statistics.name)
 		protected statModel: Model<StatisticsDocument>,
 		protected partnerResourceService: PartnerResourcesService,
@@ -82,12 +83,10 @@ export class ComputeStatisticsService {
 			(await this.reportAggregator.getTerm(this.getRelatedTermFilter(report)));
 		if (!term) {
 			this.logger.warn(
-				`Warning, report found with term ${activity_term} but no corresponding term was found, deleting report`,
+				`Warning, report found with term ${activity_term} but no corresponding term was found, removing the reports of that term`,
 			);
 
-			await this.reportModel.deleteMany({
-				activity_term: report.activity_term,
-			});
+			await this.reportRemoval.removeReports(this.getRelatedTermFilter(report));
 			return;
 		}
 		const scoreIncrement = term.score * reportCount;

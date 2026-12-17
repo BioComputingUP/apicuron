@@ -4,7 +4,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { UpdateWriteOpResult } from 'mongoose';
 import { UserPrivacyUpdatedEvent } from '../../auth/users/events/update-privacy';
 import { Report, ReportModel } from '../../core/schemas/reports.schema';
-import { LeagueDeletedEvent } from '../../resources/partner-resources/leagues/events/league-deleted-event';
 import { PartnerResourcesService } from '../../resources/partner-resources/services/partner-resources.service';
 import { computePrivacyField } from '../../util/privacy.helper';
 
@@ -69,17 +68,5 @@ export class ReportEventsHandlerService {
 		await Promise.all(updatePromises$);
 
 		return;
-	}
-
-	@OnEvent(LeagueDeletedEvent.name, { async: true, promisify: true })
-	async leagueDeletedHandler(
-		leagueDeleted: LeagueDeletedEvent,
-	): Promise<number> {
-		const deleted = await this.reportModel.deleteMany({
-			resource_id: leagueDeleted.resource_id,
-			league: leagueDeleted.name,
-		});
-
-		return deleted.deletedCount;
 	}
 }
