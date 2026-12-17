@@ -1,15 +1,15 @@
 import { Report } from '../core/schemas/reports.schema';
 
 /** The fields that identify a report: the unique index of reports and of report tombstones. */
-export type ReportKey = Pick<
-	Report,
-	| 'resource_id'
-	| 'league'
-	| 'entity_uri'
-	| 'activity_term'
-	| 'curator_orcid'
-	| 'timestamp'
->;
+export const REPORT_KEY_FIELDS = [
+	'resource_id',
+	'league',
+	'entity_uri',
+	'activity_term',
+	'curator_orcid',
+	'timestamp',
+] as const;
+export type ReportKey = Pick<Report, (typeof REPORT_KEY_FIELDS)[number]>;
 
 /** The key of a report, usable as a filter on reports and report tombstones. */
 export function getReportKey(report: ReportKey): ReportKey {

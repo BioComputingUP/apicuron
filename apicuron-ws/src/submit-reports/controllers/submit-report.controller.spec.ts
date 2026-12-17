@@ -68,6 +68,7 @@ describe('SubmitReportsController POST /reports', () => {
 				.fn()
 				.mockImplementation(async (submission: SubmitReportsDto) => ({
 					insertedCount: submission.reports.length,
+					alreadyStoredCount: 0,
 					deletedReports: {},
 					callback,
 				})),
@@ -137,6 +138,7 @@ describe('SubmitReportsController POST /reports', () => {
 			message: 'Successfully submitted 2 of 2 report(s)',
 			submittedCount: 2,
 			insertedCount: 2,
+			alreadyStoredCount: 0,
 			resource_ids: ['disprot'],
 			deletedReports: {},
 		});

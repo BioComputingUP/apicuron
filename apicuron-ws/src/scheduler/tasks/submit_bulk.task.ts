@@ -5,13 +5,11 @@ import {
 } from '../../submit-reports/dto/submit-report.dto';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { InjectModel } from '@nestjs/mongoose';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
 import { createReadStream, readFileSync } from 'fs';
 import { partition } from 'lodash';
 import { MongoBulkWriteError } from 'mongodb';
-import { Model } from 'mongoose';
 import { Command, Option } from 'nest-commander';
 import { chain, Stream } from 'stream-chain';
 import { parser } from 'stream-json';
@@ -20,11 +18,14 @@ import { pick } from 'stream-json/filters/Pick';
 import * as StreamArray from 'stream-json/streamers/StreamArray';
 import * as StreamObject from 'stream-json/streamers/StreamObject';
 import { UserRepository } from '../../core/repositories/user.repository';
-import { Report, ReportDocument } from '../../core/schemas/reports.schema';
 import { UserDocument } from '../../core/schemas/user.schema';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { BulkSubmissionEvent } from '../../submit-reports/events/events';
 import { SubmitReportService } from '../../submit-reports/services/submit-reports.service';
+import {
+	DeleteAllDiff,
+	getChangedResourceIds,
+} from '../../submit-reports/services/delete-all-diff';
 import { Task } from '../interfaces/task.abstract';
 
 export type ValidatedReport = {
@@ -50,7 +51,6 @@ export interface SubmitBulkTaskArgs {
 export class SubmitBulkTask extends Task {
 	constructor(
 		// protected reportService: ReportsService,
-		@InjectModel(Report.name) protected reportModel: Model<ReportDocument>,
 		protected userModel: UserRepository,
 		protected notificationsService: NotificationsService,
 		protected eventEmitter: EventEmitter2,
@@ -111,16 +111,10 @@ export class SubmitBulkTask extends Task {
 			if (!canDelete) {
 				return;
 			}
-
-			for (let i = 0; i < delete_existing.length; i++) {
-				const currentResourceId = delete_existing[i];
-				const response = await this.reportModel.deleteMany({
-					resource_id: currentResourceId,
-				});
-				this.logger.log(
-					`Deleted ${response.deletedCount} reports from resource ${delete_existing[i]} before proceeding`,
-				);
-			}
+			const deleteAllDiff = await this.submitReports.startDeleteAllDiff(
+				delete_existing,
+			);
+			return await this.main(file, orcid_id, deleteAllDiff);
 		}
 		// const fileStats = statSync(file);
 		// if (fileStats.size > 1024 * 50 /* size in bytes */) {
@@ -295,10 +289,7 @@ export class SubmitBulkTask extends Task {
 			if (successCount > 0) {
 				await this.eventEmitter.emitAsync(
 					BulkSubmissionEvent.name,
-					new BulkSubmissionEvent(
-						submitter_orcid,
-						Array.from(affected_resource_ids),
-					),
+					new BulkSubmissionEvent(Array.from(affected_resource_ids)),
 				);
 			}
 		} catch (err: any) {
@@ -392,7 +383,11 @@ export class SubmitBulkTask extends Task {
 		return [];
 	}
 
-	private async main(file: string, submitter_orcid: string) {
+	private async main(
+		file: string,
+		submitter_orcid: string,
+		deleteAllDiff?: DeleteAllDiff,
+	) {
 		let reportStream: Stream;
 		try {
 			const defaultReport = await this.parse_default_report(file);
@@ -422,13 +417,20 @@ export class SubmitBulkTask extends Task {
 			total_report_count,
 			resource_ids,
 			file_read_error,
-		} = await this.process_report_stream(reportStream);
+		} = await this.process_report_stream(reportStream, deleteAllDiff);
 
-		if (success_count > 0) {
-			this.logger.log(`Success count ${success_count}`);
+		// a file not read to the end does not hold the whole set, so nothing is removed
+		const changedResourceIds = new Set(resource_ids);
+		if (deleteAllDiff && !file_read_error) {
+			const counts = await deleteAllDiff.removeReportsNotResubmitted();
+			getChangedResourceIds(counts).forEach((id) => changedResourceIds.add(id));
+		}
+
+		this.logger.log(`Success count ${success_count}`);
+		if (changedResourceIds.size > 0) {
 			await this.eventEmitter.emitAsync(
 				BulkSubmissionEvent.name,
-				new BulkSubmissionEvent(submitter_orcid, resource_ids),
+				new BulkSubmissionEvent(Array.from(changedResourceIds)),
 			);
 		}
 
@@ -449,11 +451,13 @@ export class SubmitBulkTask extends Task {
 
 	/**
 	 * Inserts the valid reports one at a time, so the counts are complete once it resolves.
-	 * When the file cannot be read until the end, the reports read so far are kept
-	 * and the error is returned with the counts.
+	 * A report already stored for a resource listed in delete_all counts as a success
+	 * but is not inserted again. When the file cannot be read until the end, the reports
+	 * read so far are kept and the error is returned with the counts.
 	 */
 	private async process_report_stream(
 		reportsStream: Stream,
+		deleteAllDiff?: DeleteAllDiff,
 	): Promise<SubmissionProcessingReport> {
 		let error_report: ValidationError[] = [];
 		let successful_reports_count = 0;
@@ -472,11 +476,14 @@ export class SubmitBulkTask extends Task {
 					continue;
 				}
 				try {
-					await this.submitReports.insertReport(report, {
-						preventEvents: true,
-					});
+					const { alreadyStored } = await this.submitReports.insertReport(
+						report,
+						{ preventEvents: true, deleteAllDiff },
+					);
 					successful_reports_count += 1;
-					affected_resource_ids.add(report.resource_id);
+					if (!alreadyStored) {
+						affected_resource_ids.add(report.resource_id);
+					}
 				} catch (e) {
 					const message =
 						e instanceof Error ? e.message : 'Error Inserting the report';

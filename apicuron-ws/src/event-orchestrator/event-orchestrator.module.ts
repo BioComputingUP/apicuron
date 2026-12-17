@@ -8,7 +8,6 @@ import { DeleteLeagueHandler } from './handlers/delete-league.handler';
 import { LeagueUpdatedHandler } from './handlers/league-updated.handler';
 import { ManyReportsSubmittedHandler } from './handlers/many-reports-submitted.handler';
 import { ReportSubmittedEventHandler } from './handlers/report-submitted.handler';
-import { ResourceReportsDeletedHandler } from './handlers/resource-reports-deleted.handler';
 import { ResourceUpdatedEventHandler } from './handlers/resource-updated.handler';
 import { TermDeletedEventHandler } from './handlers/term-deleted.handler';
 import { TermUpdatedEventHandler } from './handlers/term-updated.handler';
@@ -25,7 +24,6 @@ import { InitializationService } from './services/initialization.service';
 		LeagueUpdatedHandler,
 		ReportSubmittedEventHandler,
 		BulkReportSubmissionHandler,
-		ResourceReportsDeletedHandler,
 		UserUpdatedEventHandler,
 		TermUpdatedEventHandler,
 		TermDeletedEventHandler,

@@ -29,9 +29,13 @@ describe('SubmitBulkTask', () => {
 
 	let dir: string;
 	let task: SubmitBulkTask;
-	let reportModel: { deleteMany: jest.Mock };
+	let deleteAllDiff: { removeReportsNotResubmitted: jest.Mock };
 	let notifications: { create_user_notification: jest.Mock };
-	let submitReports: { checkReport: jest.Mock; insertReport: jest.Mock };
+	let submitReports: {
+		checkReport: jest.Mock;
+		insertReport: jest.Mock;
+		startDeleteAllDiff: jest.Mock;
+	};
 	let eventEmitter: { emitAsync: jest.Mock };
 
 	const writeFile = (content: unknown) => {
@@ -65,8 +69,10 @@ describe('SubmitBulkTask', () => {
 		}).compile();
 		useContainer(moduleRef, { fallbackOnErrors: true });
 
-		reportModel = {
-			deleteMany: jest.fn().mockResolvedValue({ deletedCount: 3 }),
+		deleteAllDiff = {
+			removeReportsNotResubmitted: jest
+				.fn()
+				.mockResolvedValue({ disprot: { alreadyStored: 0, inserted: 1, removed: 3 } }),
 		};
 		notifications = {
 			create_user_notification: jest.fn().mockResolvedValue(undefined),
@@ -74,10 +80,10 @@ describe('SubmitBulkTask', () => {
 		submitReports = {
 			checkReport: jest.fn().mockResolvedValue(undefined),
 			insertReport: jest.fn().mockResolvedValue({}),
+			startDeleteAllDiff: jest.fn().mockResolvedValue(deleteAllDiff),
 		};
 		eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
 		task = new SubmitBulkTask(
-			reportModel as any,
 			{
 				findOne: jest.fn().mockResolvedValue({
 					resources: [{ resource_id: 'disprot' }],
@@ -95,18 +101,21 @@ describe('SubmitBulkTask', () => {
 	});
 
 	describe('when deleting existing reports', () => {
-		it('deletes only after checking the whole file, then inserts', async () => {
+		it('checks the whole file, inserts, then removes the stored reports not resubmitted', async () => {
 			await run({ reports: [REPORT] });
 
 			expect(submitReports.checkReport).toHaveBeenCalledTimes(1);
+			expect(submitReports.startDeleteAllDiff).toHaveBeenCalledWith(['disprot']);
 			const [checkOrder] = submitReports.checkReport.mock.invocationCallOrder;
-			const [deleteOrder] = reportModel.deleteMany.mock.invocationCallOrder;
+			const [startOrder] = submitReports.startDeleteAllDiff.mock.invocationCallOrder;
 			const [insertOrder] = submitReports.insertReport.mock.invocationCallOrder;
-			expect(checkOrder).toBeLessThan(deleteOrder);
-			expect(deleteOrder).toBeLessThan(insertOrder);
-			expect(reportModel.deleteMany).toHaveBeenCalledWith({
-				resource_id: 'disprot',
-			});
+			const [removeOrder] = deleteAllDiff.removeReportsNotResubmitted.mock.invocationCallOrder;
+			expect(checkOrder).toBeLessThan(startOrder);
+			expect(startOrder).toBeLessThan(insertOrder);
+			expect(insertOrder).toBeLessThan(removeOrder);
+			expect(submitReports.insertReport.mock.calls[0][1].deleteAllDiff).toBe(
+				deleteAllDiff,
+			);
 		});
 
 		it('deletes nothing when a report fails the DTO validation', async () => {
@@ -117,7 +126,7 @@ describe('SubmitBulkTask', () => {
 				],
 			});
 
-			expect(reportModel.deleteMany).not.toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).not.toHaveBeenCalled();
 			expect(submitReports.insertReport).not.toHaveBeenCalled();
 			expect(notificationBody()).toContain('No reports were deleted');
 			expect(notificationBody()).toContain('reports.1: ');
@@ -133,7 +142,7 @@ describe('SubmitBulkTask', () => {
 
 			await run({ reports: [REPORT] });
 
-			expect(reportModel.deleteMany).not.toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).not.toHaveBeenCalled();
 			expect(submitReports.insertReport).not.toHaveBeenCalled();
 			expect(notificationBody()).toContain('reports.0: Activity (x) does not exist');
 		});
@@ -141,14 +150,14 @@ describe('SubmitBulkTask', () => {
 		it('deletes nothing when the file is not valid JSON', async () => {
 			await run('{"reports": [');
 
-			expect(reportModel.deleteMany).not.toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).not.toHaveBeenCalled();
 			expect(notificationBody()).toContain('The file could not be processed');
 		});
 
 		it('deletes nothing when the file has no reports for a deleted resource', async () => {
 			await run({ reports: [] });
 
-			expect(reportModel.deleteMany).not.toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).not.toHaveBeenCalled();
 			expect(notificationBody()).toContain('contains no reports for disprot');
 		});
 
@@ -157,7 +166,7 @@ describe('SubmitBulkTask', () => {
 
 			await run({ resource_id, reports: [report] });
 
-			expect(reportModel.deleteMany).toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).toHaveBeenCalled();
 		});
 
 		it('limits the number of problems listed in the notification', async () => {
@@ -182,7 +191,7 @@ describe('SubmitBulkTask', () => {
 				[],
 			);
 
-			expect(reportModel.deleteMany).not.toHaveBeenCalled();
+			expect(submitReports.startDeleteAllDiff).not.toHaveBeenCalled();
 			expect(submitReports.checkReport).not.toHaveBeenCalled();
 			expect(submitReports.insertReport).toHaveBeenCalledTimes(1);
 		});

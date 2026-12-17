@@ -30,9 +30,16 @@ describe('SubmitReportService', () => {
 	let service: SubmitReportService;
 	let reportModelMock: {
 		insertMany: jest.Mock;
-		deleteMany: jest.Mock;
+		find: jest.Mock;
 		create: jest.Mock;
 		findOne: jest.Mock;
+	};
+	let reportRemovalMock: { removeReports: jest.Mock };
+	// a submitted report of disprot stored before, and missing from the test submissions
+	const STORED_REPORT = {
+		_id: 'stored-id',
+		...REPORT,
+		entity_uri: 'https://identifiers.org/disprot:DP00099',
 	};
 	let eventEmitterMock: { emitAsync: jest.Mock };
 	let resourcesMock: { get_resource: jest.Mock };
@@ -82,14 +89,15 @@ describe('SubmitReportService', () => {
 			insertMany: jest
 				.fn()
 				.mockResolvedValue({ insertedCount: 3, acknowledged: true }),
-			deleteMany: jest
-				.fn()
-				.mockResolvedValue({ deletedCount: 5, acknowledged: true }),
+			find: jest.fn().mockReturnValue({
+				lean: jest.fn().mockResolvedValue([STORED_REPORT]),
+			}),
 			create: jest.fn(),
 			findOne: jest
 				.fn()
 				.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
 		};
+		reportRemovalMock = { removeReports: jest.fn().mockResolvedValue(1) };
 		eventEmitterMock = { emitAsync: jest.fn().mockResolvedValue([]) };
 		resourcesMock = {
 			get_resource: jest.fn().mockResolvedValue({ resource_id: 'disprot' }),
@@ -108,18 +116,20 @@ describe('SubmitReportService', () => {
 			resourcesMock as any,
 			validatorMock as any,
 			new ReportIdentityService(tombstoneModelMock as any),
+			reportRemovalMock as any,
 		);
 	});
 
 	describe('insertReports', () => {
-		it('returns the inserted and deleted counts', async () => {
+		it('returns the already stored, inserted and removed counts', async () => {
 			const result = await service.insertReports(
 				submission({ delete_all: ['disprot'] }),
 			);
 
 			expect(result.insertedCount).toBe(3);
+			expect(result.alreadyStoredCount).toBe(0);
 			expect(result.deletedReports).toEqual({
-				disprot: { deletedCount: 5, acknowledged: true },
+				disprot: { alreadyStored: 0, inserted: 3, removed: 1, deletedCount: 1, acknowledged: true },
 			});
 		});
 
@@ -137,9 +147,8 @@ describe('SubmitReportService', () => {
 			expect(error?.getResponse()).toEqual({
 				statusCode: 409,
 				error: 'Conflict',
-				message: `Duplicate report at index 2: ${REPORT_KEY} already exists. 2 report(s) preceding it were inserted, and the 5 report(s) removed by delete_all are not restored`,
+				message: `Duplicate report at index 2: ${REPORT_KEY} already exists. 2 report(s) preceding it were inserted, and delete_all removed nothing`,
 				insertedCount: 2,
-				deletedReports: { disprot: { deletedCount: 5, acknowledged: true } },
 			});
 		});
 
@@ -212,7 +221,7 @@ describe('SubmitReportService', () => {
 			await expect(
 				service.insertReports(submission({ delete_all: ['disprot'] })),
 			).rejects.toBeInstanceOf(BadRequestException);
-			expect(reportModelMock.deleteMany).not.toHaveBeenCalled();
+			expect(reportRemovalMock.removeReports).not.toHaveBeenCalled();
 		});
 	});
 

@@ -194,7 +194,7 @@ export class SubmitReportsController {
 		const resources = `resource(s) [${resource_ids.join(', ')}]`;
 		const deletion =
 			delete_all.length > 0
-				? `, deleting all previous reports of [${delete_all.join(', ')}]`
+				? `, replacing the submitted reports of [${delete_all.join(', ')}]`
 				: '';
 		this.logger.verbose(
 			`Received ${submittedCount} report(s) from ${submitter} for ${resources}${deletion}`,
@@ -203,27 +203,23 @@ export class SubmitReportsController {
 		// the user has to manage every resource it submits to or deletes from
 		assertUserManagesResource(user, [...resource_ids, ...delete_all]);
 
-		const { insertedCount, deletedReports, callback } =
+		const { insertedCount, alreadyStoredCount, deletedReports, callback } =
 			await this.reportService.insertReports(reportSubmission, {
 				preventEvents: true,
 			});
+		// a report already stored for a delete_all resource was submitted successfully, it is only not stored twice
 		const response = {
-			message: `Successfully submitted ${insertedCount} of ${submittedCount} report(s)`,
+			message: `Successfully submitted ${
+				insertedCount + alreadyStoredCount
+			} of ${submittedCount} report(s)`,
 			submittedCount,
-			insertedCount: insertedCount,
+			insertedCount,
+			alreadyStoredCount,
 			resource_ids,
-			deletedReports: deletedReports,
+			deletedReports,
 		};
-		const deleted = Object.entries(deletedReports)
-			.map(
-				([resource_id, result]) =>
-					`, deleted ${
-						result?.deletedCount ?? 0
-					} previous report(s) of ${resource_id}`,
-			)
-			.join('');
 		this.logger.verbose(
-			`Inserted ${insertedCount}/${submittedCount} report(s) from ${submitter} for ${resources}${deleted}`,
+			`Inserted ${insertedCount} and found ${alreadyStoredCount} already stored of ${submittedCount} report(s) from ${submitter} for ${resources}`,
 		);
 
 		// send the insertion response
