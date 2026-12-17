@@ -22,6 +22,7 @@ import {
 	ApiSecurity,
 	ApiTags,
 } from '@nestjs/swagger';
+import { plainToInstance } from 'class-transformer';
 import { Response } from 'express';
 import { isArray, uniq } from 'lodash';
 import {
@@ -162,7 +163,12 @@ export class SubmitReportsController {
 				preventEvents: true,
 			});
 
-		res.send(report_confirmation);
+		// the stored report embeds the contributor's whole account, so only the ReportDto fields are sent
+		res.send(
+			plainToInstance(ReportDto, report_confirmation, {
+				excludeExtraneousValues: true,
+			}),
+		);
 
 		await callback();
 	}
