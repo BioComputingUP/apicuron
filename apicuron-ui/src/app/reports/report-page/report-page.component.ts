@@ -3,7 +3,8 @@ import { Component } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Observable, of } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
-import { isWebAddress, readableAddress } from "../helpers/entity-address";
+import { EntityAddressComponent } from "src/app/components/entity-address/entity-address.component";
+import { isRestrictedAccess } from "../helpers/entity-address";
 import { PublicReport } from "../interfaces/public-report.interface";
 import { ReportsModule } from "../reports.module";
 import { ReportsService } from "../services/reports.service";
@@ -17,7 +18,7 @@ interface ReportLoadFailure {
 @Component({
   selector: "app-report-page",
   standalone: true,
-  imports: [AsyncPipe, DatePipe, RouterLink, ReportsModule],
+  imports: [AsyncPipe, DatePipe, RouterLink, ReportsModule, EntityAddressComponent],
   templateUrl: "./report-page.component.html",
 })
 export class ReportPageComponent {
@@ -37,8 +38,7 @@ export class ReportPageComponent {
     restored: "Restored",
   };
 
-  readonly isWebAddress = isWebAddress;
-  readonly readableAddress = readableAddress;
+  readonly isRestrictedAccess = isRestrictedAccess;
 
   constructor(route: ActivatedRoute, private reports: ReportsService) {
     this.report$ = route.paramMap.pipe(

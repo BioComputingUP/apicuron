@@ -5,10 +5,7 @@ import { AngularSvgIconModule } from "angular-svg-icon";
 import { ReportLinkComponent } from "src/app/components/report-link/report-link.component";
 import { Report } from "src/app/models/report.model";
 import { Term } from "src/app/models/term.model";
-import {
-  isWebAddress,
-  readableAddress,
-} from "src/app/reports/helpers/entity-address";
+import { EntityAddressComponent } from "src/app/components/entity-address/entity-address.component";
 
 /**
  * One report in the grid of a contributor's reports: the activity opens the report page,
@@ -16,7 +13,13 @@ import {
  */
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink, AngularSvgIconModule, ReportLinkComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    AngularSvgIconModule,
+    ReportLinkComponent,
+    EntityAddressComponent,
+  ],
   selector: "report-card",
   templateUrl: "./report-card.component.html",
 })
@@ -26,7 +29,4 @@ export class ReportCardComponent {
   @Input() term: Term;
   /** shows two lines of the description; the whole text stays in its tooltip */
   @Input() truncate_description = true;
-
-  readonly isWebAddress = isWebAddress;
-  readonly readableAddress = readableAddress;
 }

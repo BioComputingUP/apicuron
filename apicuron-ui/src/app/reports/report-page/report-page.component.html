@@ -33,28 +33,24 @@
 
           <dt class="tw-text-sm tw-text-gray-500">Entity</dt>
           <dd class="tw-min-w-0">
-            <!-- always readable, and a link only when a browser can open it -->
-            @if (isWebAddress(report.entity)) {
-              <a
-                [href]="report.entity"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="tw-font-mono tw-text-sm tw-text-blue-700 tw-break-all hover:tw-underline"
-                >{{ readableAddress(report.entity) }}</a
-              >
-            } @else {
-              <span class="tw-font-mono tw-text-sm tw-break-all">{{
-                report.entity
-              }}</span>
+            <entity-address
+              class="tw-font-mono tw-text-sm tw-break-all"
+              layout="page"
+              [url]="report.entity"
+              [access]="report.entity_access"
+              [justification]="report.entity_access_justification"
+            ></entity-address>
+            <!-- a restricted address shows its label instead -->
+            @if (!isRestrictedAccess(report.entity_access)) {
+              <p class="tw-mt-1 tw-text-xs tw-text-gray-500">
+                @if (report.origin === "interpretation") {
+                  Address of the GitHub contribution.
+                } @else {
+                  Address provided by {{ report.resource.name }}.
+                }
+                It may have moved or require access.
+              </p>
             }
-            <p class="tw-mt-1 tw-text-xs tw-text-gray-500">
-              @if (report.origin === "interpretation") {
-                Address of the GitHub contribution.
-              } @else {
-                Address provided by {{ report.resource.name }}.
-              }
-              It may have moved or require access.
-            </p>
           </dd>
 
           <dt class="tw-text-sm tw-text-gray-500">Origin</dt>
