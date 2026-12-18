@@ -5,6 +5,7 @@ import { AboutRoutingModule } from './about-routing.module';
 import { AboutComponent } from './about.component';
 import { AngularSvgIconModule } from 'angular-svg-icon';
 import { OrcidButtonComponent } from '../components/orcid-button/orcid-button.component';
+import { ApicuronDescriptionComponent } from '../components/apicuron-description/apicuron-description.component';
 
 
 @NgModule({
@@ -15,7 +16,8 @@ import { OrcidButtonComponent } from '../components/orcid-button/orcid-button.co
     CommonModule,
     AboutRoutingModule,
     AngularSvgIconModule,
-    OrcidButtonComponent
+    OrcidButtonComponent,
+    ApicuronDescriptionComponent,
   ]
 })
 export class AboutModule { }

@@ -9,6 +9,32 @@
     @apply tw-mt-10;
   }
 
+  // a link to an anchor must not leave the target under the fixed navigation bar
+  [id] {
+    @apply tw-scroll-mt-28;
+  }
+
+  .lead {
+    @apply tw-mt-4 tw-text-lg;
+  }
+
+  // each policy is a panel of its own, so the group reads apart from the sections above it
+  #policies > section {
+    @apply tw-mt-6 tw-rounded tw-border tw-border-gray-200 tw-bg-white tw-p-5 sm:tw-p-6;
+  }
+
+  #policies > section > h3 {
+    @apply tw-mt-0 tw-mb-3 tw-text-xl tw-font-dm-sans;
+  }
+
+  h4 {
+    @apply tw-text-base tw-font-semibold tw-text-gray-900 tw-mt-5 tw-mb-2;
+  }
+
+  ul.role-list {
+    @apply tw-my-4 tw-space-y-2 tw-border-l-2 tw-border-gray-200 tw-pl-4;
+  }
+
   h2 {
     @apply tw-text-2xl tw-font-semibold tw-font-dm-sans tw-text-gray-900 tw-pb-2 tw-mb-4 tw-border-b tw-border-gray-200;
   }
@@ -61,4 +87,13 @@ a.contact-card {
 
 .toc a {
   @apply tw-block tw-border-l-2 tw-border-gray-200 tw-py-1 tw-pl-3 tw-text-sm tw-text-gray-600 tw-transition-colors hover:tw-border-apicuron-purple hover:tw-text-apicuron-purple;
+
+  &.active {
+    @apply tw-border-apicuron-purple tw-font-medium tw-text-apicuron-purple;
+  }
+}
+
+// the sections of a group, indented under the group's link
+.toc .toc-group a {
+  @apply tw-pl-6;
 }

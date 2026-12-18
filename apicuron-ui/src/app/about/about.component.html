@@ -17,20 +17,203 @@
           class="tw-border-t tw-border-gray-200 tw-p-4"
         >
           <ul>
-            @for (section of sections; track section.id) {
+            @for (entry of tableOfContents; track entry.id) {
               <li>
-                <a routerLink="." [fragment]="section.id">{{
-                  section.label
-                }}</a>
+                <ng-container
+                  [ngTemplateOutlet]="tableOfContentsLink"
+                  [ngTemplateOutletContext]="{ $implicit: entry }"
+                ></ng-container>
+                @if (entry.children) {
+                  <ul class="toc-group">
+                    @for (child of entry.children; track child.id) {
+                      <li>
+                        <ng-container
+                          [ngTemplateOutlet]="tableOfContentsLink"
+                          [ngTemplateOutletContext]="{ $implicit: child }"
+                        ></ng-container>
+                      </li>
+                    }
+                  </ul>
+                }
               </li>
             }
           </ul>
+          <ng-template #tableOfContentsLink let-entry>
+            <a
+              routerLink="."
+              [fragment]="entry.id"
+              [class.active]="entry.id === readingSectionId"
+              [attr.aria-current]="entry.id === readingSectionId ? 'location' : null"
+              >{{ entry.label }}</a
+            >
+          </ng-template>
         </nav>
       </details>
     </aside>
 
     <article class="about-content tw-min-w-0 tw-flex-1 tw-max-w-4xl">
-      <h1 id="top">About APICURON</h1>
+      <section id="about">
+        <h1 id="top">About APICURON</h1>
+        <p class="lead">
+          <apicuron-description></apicuron-description>
+        </p>
+      </section>
+
+      <section id="funding">
+        <h2>Funding</h2>
+        <p>
+          APICURON is currently supported by the University of Padova, which
+          provides the necessary hardware infrastructure and personnel for
+          software maintenance, both via its core funding and ELIXIR-Italy
+          funding. In addition, APICURON has received support from ELIXIR's Data
+          Platform, which has provided funding to improve integration with core
+          data resources and to enhance guidelines and standardization processes
+          for connecting resources.
+        </p>
+        <p>
+          To ensure the long-term sustainability of APICURON, we plan to pursue
+          additional funding opportunities from both public and private sources.
+          We will also explore partnerships with relevant organizations and
+          stakeholders to increase the visibility and impact of the platform.
+        </p>
+        <p>
+          Additionally, we plan to explore potential revenue streams, such as
+          charging for premium features or offering consulting services, to
+          supplement existing funding sources; especially for private entities
+          such as pharmaceutical companies building their private datasets.
+          Finally, we will continue to prioritize sustainable software
+          development practices to ensure that the platform remains stable,
+          secure, and efficient.
+        </p>
+      </section>
+
+      <section id="governance">
+        <h2>Governance</h2>
+        <p>
+          <strong>Ownership.</strong> APICURON is developed, hosted and
+          maintained by the
+          <a href="https://biocomputingup.it/" target="_blank"
+            >BioComputingUP laboratory</a
+          >, Department of Biomedical Sciences, University of Padova, as part
+          of the ELIXIR Italy infrastructure.
+        </p>
+
+        <h3>Roles and responsibilities</h3>
+        <ul class="role-list">
+          <li>
+            <strong>Principal Investigator</strong> – Silvio C.E. Tosatto:
+            overall responsibility, strategy and resources.
+          </li>
+          <li>
+            <strong>Project &amp; Community Manager</strong> – Federica Quaglia:
+            coordination, partner relations, policies and community engagement.
+          </li>
+          <li>
+            <strong>Technical Leads and Software Developers</strong> – Kamel
+            Eddine Adel Bouhraoua &amp; Mehdi Zoubiri: architecture,
+            development, testing and integration support.
+          </li>
+          <li>
+            <strong>System Administrator</strong> – Ivan Mičetić:
+            infrastructure, security and backups.
+          </li>
+        </ul>
+
+        <p>
+          <strong>Decision-making.</strong> The team takes day-to-day decisions
+          together. The Principal Investigator decides on strategy, funding and
+          major policy changes. Priorities are published in the roadmap of the
+          <a routerLink="." fragment="qa-life-cycle-plan">QA Life Cycle Plan</a>.
+        </p>
+        <p>
+          <strong>Partner Resources.</strong> The APICURON team reviews and
+          approves each new Partner Resource. Partners define their own
+          contribution types and scoring rules, or adopt and adjust APICURON's
+          defaults, as for software resources. Partners remain responsible for
+          the data they submit. Partners and users can propose changes through
+          the <a [href]="constants.issueTracker" target="_blank">issue tracker</a>,
+          Slack or email.
+        </p>
+        <p id="sab">
+          <strong>Scientific Advisory Board.</strong> APICURON does not
+          currently have a separate Scientific Advisory Board (SAB); it is
+          reviewed through the SAB of
+          <a href="https://www.elixir-italy.org/about-us/people/" target="_blank"
+            >the Italian ELIXIR node</a
+          >. Moreover, it is involved in the ELIXIR Biocuration Focus Group and
+          linked to the
+          <a href="https://www.biocuration.org/" target="_blank"
+            >International Society for Biocuration (ISB)</a
+          >. These connections to the broader biocuration community provide
+          valuable guidance and feedback to help ensure that the platform
+          operates in accordance with best practices and standards.
+        </p>
+        <p>
+          <strong>Continuity.</strong> Knowledge of development and deployment
+          is shared across the team. If the service can no longer be
+          maintained, the Preservation and Service Continuity Policy in the
+          <a routerLink="." fragment="qa-life-cycle-plan">QA Life Cycle Plan</a>
+          applies.
+        </p>
+        <p>
+          <strong>Review.</strong> This governance model is reviewed together
+          with the QA Life Cycle Plan.
+        </p>
+      </section>
+
+      <section id="team">
+        <h2>APICURON team</h2>
+        <p>
+          The <strong>APICURON</strong> resource is maintained at the
+          <a href="https://biocomputingup.it/" target="_blank"
+            >BioComputingUP</a
+          >
+          lab,
+          <a href="https://www.unipd.it/en/dsb" target="_blank"
+            >Department of Biomedical Sciences</a
+          >,
+          <a href="https://www.unipd.it/" target="_blank"
+            >University of Padova</a
+          >, Italy.
+        </p>
+
+        <h3>Team members</h3>
+        <ul class="tw-grid tw-gap-4 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
+          @for (person of teamMembers.current; track person.name) {
+            <li class="card">
+              <div class="tw-flex tw-items-center tw-gap-2">
+                <span class="tw-font-semibold tw-text-gray-900">{{
+                  person.name
+                }}</span>
+                @if (person.orcid) {
+                  <app-orcid-button [orcid]="person.orcid"></app-orcid-button>
+                }
+              </div>
+              <div class="tw-text-sm">{{ person.role }}</div>
+              @if (person.title) {
+                <div class="tw-text-sm tw-text-gray-500">
+                  {{ person.title }}
+                </div>
+              }
+            </li>
+          }
+        </ul>
+
+        <h3>Previous contributors</h3>
+        <ul class="disc-list">
+          @for (person of teamMembers.previous; track person.name) {
+            <li>
+              <span class="tw-font-semibold tw-text-gray-900">{{
+                person.name
+              }}</span>
+              – {{ person.role }}
+              @if (person.title) {
+                <span class="tw-text-gray-500">({{ person.title }})</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
 
       <section id="how-to-cite">
         <h2>How to cite</h2>
@@ -74,36 +257,6 @@
             </li>
           }
         </ul>
-      </section>
-
-      <section id="license">
-        <h2>License</h2>
-        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-          <a
-            class="plain-link tw-shrink-0"
-            rel="license"
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-          >
-            <img
-              alt="Creative Commons License"
-              src="https://i.creativecommons.org/l/by/4.0/88x31.png"
-            />
-          </a>
-          <p>
-            The content of this website and the report data available through
-            the website and the API are licensed under a
-            <a
-              rel="license"
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              >Creative Commons Attribution 4.0 International License (CC BY
-              4.0)</a
-            >. Report data includes personal data (names, ORCID iDs); its use is
-            also subject to our
-            <a routerLink="." fragment="privacy">Privacy Policy</a>.
-          </p>
-        </div>
       </section>
 
       <section id="becomemember">
@@ -185,254 +338,188 @@
         </div>
       </section>
 
-      <section id="team">
-        <h2>APICURON team</h2>
-        <p>
-          The <strong>APICURON</strong> resource is maintained at the
-          <a href="https://biocomputingup.it/" target="_blank"
-            >BioComputingUP</a
-          >
-          lab,
-          <a href="https://www.unipd.it/en/dsb" target="_blank"
-            >Department of Biomedical Sciences</a
-          >,
-          <a href="https://www.unipd.it/" target="_blank"
-            >University of Padova</a
-          >, Italy.
-        </p>
+      <section id="policies">
+        <h2>Policies</h2>
+        <p>The terms and policies that apply to APICURON and its data.</p>
+        <section id="privacy">
+          <h3>Privacy</h3>
+          <p>
+            The privacy notice is available
+            <a routerLink="/docs/developer-guide/privacy">in the documentation</a>
+            or as a
+            <a
+              href="assets/documents/apicuron_privacy_policy.pdf"
+              download="APICURON_Privacy_Policy.pdf"
+              >downloadable PDF</a
+            >
+            <svg-icon
+              src="assets/svg/document-text.svg"
+              svgClass="tw-h-5 tw-w-5 tw-inline"
+              class="tw-align-text-bottom"
+              aria-hidden="true"
+            ></svg-icon>
+          </p>
+        </section>
+        <section id="elsi-policy">
+          <h3>ELSI policy and equal opportunity</h3>
+          <p>
+            APICURON is committed to upholding ethical, legal, and social
+            implications (ELSI) policies and providing equal opportunity research
+            support. These principles ensure that the resource operates in a fair
+            and inclusive manner, taking into account the ethical considerations
+            and promoting equal access and opportunity for all users and
+            researchers.
+          </p>
 
-        <h3>Team members</h3>
-        <ul class="tw-grid tw-gap-4 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
-          @for (person of teamMembers.current; track person.name) {
-            <li class="card">
-              <div class="tw-flex tw-items-center tw-gap-2">
-                <span class="tw-font-semibold tw-text-gray-900">{{
-                  person.name
-                }}</span>
-                @if (person.orcid) {
-                  <app-orcid-button [orcid]="person.orcid"></app-orcid-button>
-                }
-              </div>
-              <div class="tw-text-sm">{{ person.role }}</div>
-              @if (person.title) {
-                <div class="tw-text-sm tw-text-gray-500">
-                  {{ person.title }}
-                </div>
-              }
-            </li>
-          }
-        </ul>
-
-        <h3>Previous contributors</h3>
-        <ul class="disc-list">
-          @for (person of teamMembers.previous; track person.name) {
+          <h4>ELSI policy</h4>
+          <ul class="disc-list">
             <li>
-              <span class="tw-font-semibold tw-text-gray-900">{{
-                person.name
-              }}</span>
-              – {{ person.role }}
-              @if (person.title) {
-                <span class="tw-text-gray-500">({{ person.title }})</span>
-              }
+              <strong>Data Privacy and Consent: </strong>APICURON adheres to
+              strict data privacy guidelines and respects user consent. Any
+              personal or sensitive data collected is handled securely and in
+              compliance with applicable data protection regulations.
             </li>
-          }
-        </ul>
-      </section>
+            <li>
+              <strong>Ethical Use of Data: </strong>The resource promotes the
+              ethical use of data and encourages collaborators and curators to
+              consider the potential implications and societal impact of their
+              work. Guidelines are provided to ensure that data usage aligns with
+              ethical standards and legal requirements.
+            </li>
+            <li>
+              <strong>Responsible Data Sharing: </strong>APICURON encourages
+              responsible data sharing practices, promoting open access while
+              respecting intellectual property rights and providing proper
+              attribution to data sources.
+            </li>
+            <li>
+              <strong>Bias Mitigation: </strong>Efforts are made to mitigate
+              biases in data collection, analysis, and representation. Steps are
+              taken to ensure that the database content is diverse, inclusive, and
+              representative of different populations and research domains.
+            </li>
+          </ul>
 
-      <section id="funding">
-        <h2>Funding</h2>
-        <p>
-          APICURON is currently supported by the University of Padova, which
-          provides the necessary hardware infrastructure and personnel for
-          software maintenance, both via its core funding and ELIXIR-Italy
-          funding. In addition, APICURON has received support from ELIXIR's Data
-          Platform, which has provided funding to improve integration with core
-          data resources and to enhance guidelines and standardization processes
-          for connecting resources.
-        </p>
-        <p>
-          To ensure the long-term sustainability of APICURON, we plan to pursue
-          additional funding opportunities from both public and private sources.
-          We will also explore partnerships with relevant organizations and
-          stakeholders to increase the visibility and impact of the platform.
-        </p>
-        <p>
-          Additionally, we plan to explore potential revenue streams, such as
-          charging for premium features or offering consulting services, to
-          supplement existing funding sources; especially for private entities
-          such as pharmaceutical companies building their private datasets.
-          Finally, we will continue to prioritize sustainable software
-          development practices to ensure that the platform remains stable,
-          secure, and efficient.
-        </p>
-      </section>
+          <h4>Equal opportunity research support</h4>
+          <ul class="disc-list">
+            <li>
+              <strong>Accessibility: </strong>APICURON strives to provide an
+              accessible platform for users with disabilities. Efforts are made to
+              ensure compatibility with assistive technologies and compliance with
+              web accessibility standards.
+            </li>
+            <li>
+              <strong>User Support and Training: </strong>APICURON provides user
+              support and training resources to assist researchers in utilizing
+              the resource effectively. This support is offered to users
+              regardless of their background, institution, or research experience,
+              ensuring equal opportunity for all.
+            </li>
+            <li>
+              <strong>Collaboration and Networking Opportunities: </strong>The
+              resource promotes collaboration and networking among researchers,
+              fostering an environment where individuals from different
+              backgrounds can connect, share knowledge, and engage in
+              interdisciplinary research.
+            </li>
+          </ul>
 
-      <section id="qa-life-cycle-plan">
-        <h2>QA life cycle plan</h2>
-        <p>
-          The Quality Assurance Life Cycle Plan defines the framework for
-          maintaining and continuously improving the quality, reliability, and
-          accuracy of APICURON. It establishes the Standard Operating Procedures
-          (SOPs), implementation roadmap, resource improvement plan, and Quality
-          Assurance (QA) and Quality Control (QC) practices required to ensure
-          the database meets its intended objectives.
-        </p>
-        <p>
-          The plan supports the consistent application of quality standards
-          through regular reviews, internal audits, and continuous improvement
-          activities. It also provides a framework for integrating future
-          preservation policies to support the long-term integrity,
-          accessibility, and sustainability of APICURON.
-        </p>
-        <p>
-          <svg-icon
-            src="assets/svg/document-text.svg"
-            svgClass="tw-h-5 tw-w-5 tw-inline"
-            class="tw-align-text-bottom"
-            aria-hidden="true"
-          ></svg-icon>
-          <a
-            href="https://docs.google.com/document/d/1kJxmbaMwzrbKhNa6i7ntdkzg2G7rt6B3pGcr8ZZWQF4/edit?usp=sharing"
-            target="_blank"
-            >Quality Assurance Life Cycle Plan document</a
-          >
-        </p>
-      </section>
+          <h4>Diversity and inclusion</h4>
+          <ul class="disc-list">
+            <li>
+              <strong>Representation: </strong>APICURON values diversity and
+              inclusion and strives to ensure representation across various
+              dimensions, including gender, ethnicity, geography, and research
+              fields. Efforts are made to include underrepresented groups and
+              promote balanced representation in the resource's content.
+            </li>
+            <li>
+              <strong>Sensitivity and Cultural Considerations: </strong>The
+              resource recognizes the importance of cultural sensitivity in
+              research and content representation. Guidelines are provided to
+              address cultural considerations and avoid any form of discrimination
+              or misrepresentation.
+            </li>
+            <li>
+              <strong>Equal Opportunity for Contributions: </strong>APICURON
+              encourages scientific or biological databases from all backgrounds
+              to contribute and benefit from APICURON as a platform that promotes
+              fairness and equal opportunity, providing a level playing field for
+              curators and various contributors to showcase their work and
+              contribute to the advancement of knowledge in biology and science.
+            </li>
+          </ul>
 
-      <section id="sab">
-        <h2>Scientific Advisory Board</h2>
-        <p>
-          APICURON does not currently have a separate Scientific Advisory Board
-          (SAB), it is reviewed through the SAB of
-          <a href="https://elixir-italy.org/about/sab/" target="_blank"
-            >the Italian ELIXIR node</a
-          >. Moreover, it is involved in the ELIXIR Biocuration Focus Group and
-          linked to the International Society for Biocuration (ISB). These
-          connections to the broader biocuration community provide valuable
-          guidance and feedback to help ensure that the platform operates in
-          accordance with best practices and standards.
-        </p>
-      </section>
-
-      <section id="elsi-policy">
-        <h2>ELSI policy and equal opportunity</h2>
-        <p>
-          APICURON is committed to upholding ethical, legal, and social
-          implications (ELSI) policies and providing equal opportunity research
-          support. These principles ensure that the resource operates in a fair
-          and inclusive manner, taking into account the ethical considerations
-          and promoting equal access and opportunity for all users and
-          researchers.
-        </p>
-
-        <h3>ELSI policy</h3>
-        <ul class="disc-list">
-          <li>
-            <strong>Data Privacy and Consent: </strong>APICURON adheres to
-            strict data privacy guidelines and respects user consent. Any
-            personal or sensitive data collected is handled securely and in
-            compliance with applicable data protection regulations.
-          </li>
-          <li>
-            <strong>Ethical Use of Data: </strong>The resource promotes the
-            ethical use of data and encourages collaborators and curators to
-            consider the potential implications and societal impact of their
-            work. Guidelines are provided to ensure that data usage aligns with
-            ethical standards and legal requirements.
-          </li>
-          <li>
-            <strong>Responsible Data Sharing: </strong>APICURON encourages
-            responsible data sharing practices, promoting open access while
-            respecting intellectual property rights and providing proper
-            attribution to data sources.
-          </li>
-          <li>
-            <strong>Bias Mitigation: </strong>Efforts are made to mitigate
-            biases in data collection, analysis, and representation. Steps are
-            taken to ensure that the database content is diverse, inclusive, and
-            representative of different populations and research domains.
-          </li>
-        </ul>
-
-        <h3>Equal opportunity research support</h3>
-        <ul class="disc-list">
-          <li>
-            <strong>Accessibility: </strong>APICURON strives to provide an
-            accessible platform for users with disabilities. Efforts are made to
-            ensure compatibility with assistive technologies and compliance with
-            web accessibility standards.
-          </li>
-          <li>
-            <strong>User Support and Training: </strong>APICURON provides user
-            support and training resources to assist researchers in utilizing
-            the resource effectively. This support is offered to users
-            regardless of their background, institution, or research experience,
-            ensuring equal opportunity for all.
-          </li>
-          <li>
-            <strong>Collaboration and Networking Opportunities: </strong>The
-            resource promotes collaboration and networking among researchers,
-            fostering an environment where individuals from different
-            backgrounds can connect, share knowledge, and engage in
-            interdisciplinary research.
-          </li>
-        </ul>
-
-        <h3>Diversity and inclusion</h3>
-        <ul class="disc-list">
-          <li>
-            <strong>Representation: </strong>APICURON values diversity and
-            inclusion and strives to ensure representation across various
-            dimensions, including gender, ethnicity, geography, and research
-            fields. Efforts are made to include underrepresented groups and
-            promote balanced representation in the resource's content.
-          </li>
-          <li>
-            <strong>Sensitivity and Cultural Considerations: </strong>The
-            resource recognizes the importance of cultural sensitivity in
-            research and content representation. Guidelines are provided to
-            address cultural considerations and avoid any form of discrimination
-            or misrepresentation.
-          </li>
-          <li>
-            <strong>Equal Opportunity for Contributions: </strong>APICURON
-            encourages scientific or biological databases from all backgrounds
-            to contribute and benefit from APICURON as a platform that promotes
-            fairness and equal opportunity, providing a level playing field for
-            curators and various contributors to showcase their work and
-            contribute to the advancement of knowledge in biology and science.
-          </li>
-        </ul>
-
-        <p class="tw-mt-4">
-          By implementing an ELSI policy and providing equal opportunity
-          research support, APICURON aims to create a welcoming and inclusive
-          environment for users, researchers and institutions. These principles
-          ensure that the resource operates ethically, respects user privacy,
-          and provides equal opportunities for researchers to engage,
-          contribute, and benefit from the resources and knowledge available on
-          the platform.
-        </p>
-      </section>
-
-      <section id="privacy">
-        <h2>Privacy notice</h2>
-        <p>
-          The privacy notice is available
-          <a routerLink="/docs/developer-guide/privacy">in the documentation</a>
-          or as a
-          <a
-            href="assets/documents/apicuron_privacy_policy.pdf"
-            download="APICURON_Privacy_Policy.pdf"
-            >downloadable PDF</a
-          >
-          <svg-icon
-            src="assets/svg/document-text.svg"
-            svgClass="tw-h-5 tw-w-5 tw-inline"
-            class="tw-align-text-bottom"
-            aria-hidden="true"
-          ></svg-icon>
-        </p>
+          <p class="tw-mt-4">
+            By implementing an ELSI policy and providing equal opportunity
+            research support, APICURON aims to create a welcoming and inclusive
+            environment for users, researchers and institutions. These principles
+            ensure that the resource operates ethically, respects user privacy,
+            and provides equal opportunities for researchers to engage,
+            contribute, and benefit from the resources and knowledge available on
+            the platform.
+          </p>
+        </section>
+        <section id="license">
+          <h3>License</h3>
+          <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+            <a
+              class="plain-link tw-shrink-0"
+              rel="license"
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+            >
+              <img
+                alt="Creative Commons License"
+                src="https://i.creativecommons.org/l/by/4.0/88x31.png"
+              />
+            </a>
+            <p>
+              The content of this website and the report data available through
+              the website and the API are licensed under a
+              <a
+                rel="license"
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                >Creative Commons Attribution 4.0 International License (CC BY
+                4.0)</a
+              >. Report data includes personal data (names, ORCID iDs); its use is
+              also subject to our
+              <a routerLink="." fragment="privacy">Privacy Policy</a>.
+            </p>
+          </div>
+        </section>
+        <section id="qa-life-cycle-plan">
+          <h3>QA Life Cycle Plan</h3>
+          <p>
+            The Quality Assurance Life Cycle Plan defines the framework for
+            maintaining and continuously improving the quality, reliability, and
+            accuracy of APICURON. It establishes the Standard Operating Procedures
+            (SOPs), implementation roadmap, resource improvement plan, and Quality
+            Assurance (QA) and Quality Control (QC) practices required to ensure
+            the database meets its intended objectives.
+          </p>
+          <p>
+            The plan supports the consistent application of quality standards
+            through regular reviews, internal audits, and continuous improvement
+            activities. It also provides a framework for integrating future
+            preservation policies to support the long-term integrity,
+            accessibility, and sustainability of APICURON.
+          </p>
+          <p>
+            <svg-icon
+              src="assets/svg/document-text.svg"
+              svgClass="tw-h-5 tw-w-5 tw-inline"
+              class="tw-align-text-bottom"
+              aria-hidden="true"
+            ></svg-icon>
+            <a
+              href="https://docs.google.com/document/d/1kJxmbaMwzrbKhNa6i7ntdkzg2G7rt6B3pGcr8ZZWQF4/edit?usp=sharing"
+              target="_blank"
+              >Quality Assurance Life Cycle Plan document</a
+            >
+          </p>
+        </section>
       </section>
     </article>
   </div>
