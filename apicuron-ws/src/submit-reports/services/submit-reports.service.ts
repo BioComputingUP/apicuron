@@ -202,7 +202,8 @@ export class SubmitReportService {
 					existing_report_id,
 				});
 			}
-			if (error instanceof BadRequestException) {
+			// a client error, such as an unknown resource, keeps its status
+			if (error instanceof HttpException) {
 				throw error;
 			}
 			this.logger.error(error.message, error.stack, 'insertReport');
