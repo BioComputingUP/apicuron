@@ -1,9 +1,11 @@
 import {
+	ConflictException,
 	Injectable,
 	InternalServerErrorException,
 	Logger,
 	NotImplementedException,
 } from '@nestjs/common';
+import { MongoServerError } from 'mongodb';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -68,6 +70,13 @@ export class SubmittedResourcesService {
 			await res.save();
 			return res.toObject();
 		} catch (err) {
+			// the request DTO checks uniqueness first, so this is two requests sent at the same time
+			if (err instanceof MongoServerError && err.code === 11000) {
+				const field = Object.keys(err.keyValue ?? {})[0];
+				throw new ConflictException(
+					`A resource with this ${field ?? 'identifier'} already exists or was already requested`,
+				);
+			}
 			this.logger.error('Error creating resource', err.stack, err.message);
 			throw new InternalServerErrorException('Error creating resource');
 		}

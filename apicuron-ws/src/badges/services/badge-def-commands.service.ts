@@ -1,8 +1,10 @@
 import {
 	BadRequestException,
+	ConflictException,
 	Injectable,
 	InternalServerErrorException,
 } from '@nestjs/common';
+import { MongoServerError } from 'mongodb';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -111,6 +113,12 @@ export class BadgeDefCommandsService {
 		try {
 			await newBadge.save();
 		} catch (err) {
+			// the existence check above misses a badge created at the same time
+			if (err instanceof MongoServerError && err.code === 11000) {
+				throw new ConflictException(
+					`Badge ${badgeDef.name} for resource ${badgeDef.resource_id}:${badgeDef.league} already exists`,
+				);
+			}
 			throw new InternalServerErrorException(
 				`Error occured while creating badge ${newBadge.name}`,
 			);
