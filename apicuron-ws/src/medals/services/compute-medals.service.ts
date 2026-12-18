@@ -24,9 +24,11 @@ import {
 } from '../../core/schemas/reports.schema';
 import { Term, TermDocument } from '../../core/schemas/terms.schema';
 import { computeAggregatePrivacyField } from '../../util/privacy.helper';
-import { MedalEarnedEvent } from '../events/medal-earned.event';
 import { GetrelatedReportFilter } from '../helpers/helpers';
 import { MedalDefReportsUserSummary } from '../interfaces/aggregated-reports';
+
+/** Highest score first; equal scores are ordered by ORCID iD so the ranks do not change between computations. */
+const MEDAL_RANK_ORDER = { score_total: -1, curator_orcid: 1 } as const;
 
 export function create<T>(model: Model<T>, data: T) {
 	return new model(data);
@@ -234,10 +236,7 @@ export class ComputeMedalsService {
 					$first: '$privacy',
 				},
 			})
-			// and we sort the output in decreasing order based on the score_total
-			.sort({
-				score_total: -1,
-			})
+			.sort(MEDAL_RANK_ORDER)
 			.cursor(cursorOptions);
 
 		return response;
@@ -276,77 +275,46 @@ export class ComputeMedalsService {
 		return await this.computeMedals(filter);
 	}
 
-	async updateMedalsEarnedState(medalDef: MedalDefDocument): Promise<number> {
-		this.logger.verbose(
-			`Compute Medals Earned for ${medalDef.name} score_relative: ${medalDef.score_relative}`,
-		);
-		const earnedMedalsList = await this.medalModel
+	/**
+	 * Ranks every medal of the definition by score, as the full recomputation does, and earns
+	 * the medal for the top score_relative ranks. Only the medals whose rank or state changed are written.
+	 * @returns the number of earned medals
+	 */
+	async updateRanksAndEarnedStates(medalDef: MedalDefDocument): Promise<number> {
+		const rankedMedals = await this.medalModel
 			.find(
 				{
 					resource_id: medalDef.resource_id,
 					league: medalDef.league,
 					name: medalDef.name,
 				},
-				null,
-				{ sort: { score_total: -1 } },
+				{ score_relative_index: 1, count_relative_index: 1, state: 1, score_relative_valid: 1 },
 			)
-			.limit(medalDef.score_relative);
+			.sort(MEDAL_RANK_ORDER)
+			.lean();
 
-		if (earnedMedalsList.length === 0) {
-			this.logger.debug(
-				`No medals earned for ${medalDef.name} for resource ${medalDef.resource_id}`,
+		const changes = rankedMedals.flatMap((medal, rankIndex) => {
+			const earned = rankIndex < medalDef.score_relative;
+			const rankAndState = {
+				score_relative_index: rankIndex,
+				count_relative_index: rankIndex,
+				state: earned ? AchievementState.achieved : AchievementState.progress,
+				score_relative_valid: earned,
+			};
+			const unchanged = Object.entries(rankAndState).every(
+				([field, value]) => medal[field] === value,
 			);
-			return 0;
+			return unchanged
+				? []
+				: [{ updateOne: { filter: { _id: medal._id }, update: { $set: rankAndState } } }];
+		});
+		if (changes.length > 0) {
+			await this.medalModel.bulkWrite(changes);
 		}
-
-		const lowestMedalEarned: MedalDocument =
-			earnedMedalsList[earnedMedalsList.length - 1];
-
-		this.logger.debug(
-			`Lowest Medal (${lowestMedalEarned.name}) Earned is by ${lowestMedalEarned.curator_orcid} has score ${lowestMedalEarned.score_total}`,
+		this.logger.verbose(
+			`Ranked ${rankedMedals.length} medals ${medalDef.name} of ${medalDef.resource_id}, ${changes.length} changed`,
 		);
-
-		// update all medals that are lower than the lowest medal earned
-		const updateLower = this.medalModel.updateMany(
-			{
-				name: medalDef.name,
-				resource_id: medalDef.resource_id,
-				league: medalDef.league,
-				score_total: { $lt: lowestMedalEarned.score_total },
-			},
-			{ $set: { state: AchievementState.progress } },
-		);
-
-		// update all medals that are higher than the lowest medal earned
-
-		const updateEarnedPromises$ = earnedMedalsList
-			.filter(
-				(medal: MedalDocument) => medal.state == AchievementState.progress,
-			)
-			.map(async (medal, idx) => {
-				medal.state = AchievementState.achieved;
-				medal.score_relative_index = idx;
-
-				return await medal.save();
-			});
-		const earnedMedals = await Promise.all(updateEarnedPromises$);
-
-		await updateLower;
-
-		this.logger.debug(
-			`Medal ${medalDef.name} earned by ${earnedMedals.length} curators`,
-		);
-
-		const MedalEearnedEvents$ = earnedMedals.map((medal) =>
-			this.eventEmitter.emitAsync(
-				MedalEarnedEvent.name,
-				new MedalEarnedEvent(medal),
-			),
-		);
-
-		await Promise.all(MedalEearnedEvents$);
-
-		return earnedMedals.length;
+		return Math.min(rankedMedals.length, medalDef.score_relative);
 	}
 
 	async createOrUpdateMedal(
@@ -388,7 +356,7 @@ export class ComputeMedalsService {
 			);
 		}
 
-		const earnedMedalsCount = await this.updateMedalsEarnedState(medalDef);
+		const earnedMedalsCount = await this.updateRanksAndEarnedStates(medalDef);
 		this.logger.verbose(
 			` ${earnedMedalsCount} Medals earned for ${medalDef.name}`,
 		);
