@@ -74,10 +74,6 @@
     @apply tw-list-disc tw-ml-6 tw-space-y-2;
   }
 
-  ol.numbered-list {
-    @apply tw-list-decimal tw-ml-6 tw-space-y-2;
-  }
-
   // a list follows the paragraph that introduces it, and the text after it needs the same gap
   p + ul,
   p + ol,
