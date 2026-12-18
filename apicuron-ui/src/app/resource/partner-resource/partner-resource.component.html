@@ -14,17 +14,39 @@
       >
       </svg-icon>
     </a>
-    <span
-      *ngIf="resource.category"
-      title="Resource type"
-      class="tw-inline-flex tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-gray-700 tw-bg-gray-100 tw-rounded-full tw-px-2 tw-py-1 tw-shrink-0 tw-whitespace-nowrap"
-    >
+    <div class="tw-flex tw-flex-row tw-flex-wrap tw-items-center tw-justify-end tw-gap-1 tw-shrink-0">
       <span
-        class="tw-h-2 tw-w-2 tw-rounded-full"
-        [ngClass]="categoryColor"
-      ></span>
-      {{ resource.outputType() }}
-    </span>
+        *ngIf="!resource.isOnboarding()"
+        title="Onboarded: connected to APICURON and crediting contributors"
+        role="img"
+        aria-label="Onboarded: connected to APICURON and crediting contributors"
+        class="tw-inline-flex tw-text-green-600"
+      >
+        <svg-icon
+          src="assets/svg/check-circle.svg"
+          svgClass="tw-h-6 tw-w-6"
+          aria-hidden="true"
+        ></svg-icon>
+      </span>
+      <span
+        *ngIf="resource.isOnboarding()"
+        title="Still connecting to APICURON"
+        class="tw-inline-flex tw-items-center tw-text-xs tw-font-medium tw-text-orange-700 tw-bg-orange-100 tw-rounded-full tw-px-2 tw-py-1 tw-whitespace-nowrap"
+      >
+        Onboarding
+      </span>
+      <span
+        *ngIf="resource.category"
+        title="Resource type"
+        class="tw-inline-flex tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-gray-700 tw-bg-gray-100 tw-rounded-full tw-px-2 tw-py-1 tw-whitespace-nowrap"
+      >
+        <span
+          class="tw-h-2 tw-w-2 tw-rounded-full"
+          [ngClass]="categoryColor"
+        ></span>
+        {{ resource.outputType() }}
+      </span>
+    </div>
   </div>
   <span class="tw-text-sm tw-text-gray-500" *ngIf="hasDistinctLongName">
     {{ resource.resource_long_name }}

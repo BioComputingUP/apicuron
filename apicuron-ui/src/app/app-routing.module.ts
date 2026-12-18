@@ -84,6 +84,8 @@ const routes: Routes = [
     loadChildren: () =>
       import("./dashboard/dashboard.module").then((m) => m.DashboardModule),
   },
+  // the privacy policy moved from the docs to the About page
+  { path: "docs/developer-guide/privacy", redirectTo: "/about#privacy" },
   {
     path: "docs",
     // Old Version of the docs

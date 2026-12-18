@@ -3,27 +3,29 @@ import { ChangeDetectionStrategy, Component, Input } from "@angular/core";
 import { Report } from "src/app/models/report.model";
 import { Term } from "src/app/models/term.model";
 import { ReportLinkComponent } from "src/app/components/report-link/report-link.component";
-import { readableAddress } from "src/app/reports/helpers/entity-address";
+import { EntityAddressComponent } from "src/app/components/entity-address/entity-address.component";
+import { EntityAccess } from "src/app/reports/helpers/entity-address";
 
 export interface ContributionRow {
   reportId?: string; // opens the report page
   activity: string;
   description: string; // term description for hover
-  url: string; // entity url
-  displayUrl: string; // url without protocol
+  entityAddress: string; // what was worked on; may be empty
+  entityAccess?: EntityAccess; // whether the resource leaves the address open
+  entityAccessJustification?: string; // the resource's public reason for restricting it
   date: Date;
 }
 
 /** A row per report, named after the resource's term when there is one. */
 export function toContributionRow(report: Report, terms: Term[]): ContributionRow {
   const term = terms.find((t) => t.activity_term == report.activity_term);
-  const url = report.entity_uri ?? "";
   return {
     reportId: report.report_id,
     activity: term?.activity_name || report.activity_term,
     description: term?.description ?? "",
-    url,
-    displayUrl: readableAddress(url),
+    entityAddress: report.entity_uri ?? "",
+    entityAccess: report.entity_access,
+    entityAccessJustification: report.entity_access_justification,
     date: report.timestamp,
   };
 }
@@ -35,7 +37,7 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
 @Component({
   selector: "contribution-list",
   standalone: true,
-  imports: [CommonModule, ReportLinkComponent],
+  imports: [CommonModule, ReportLinkComponent, EntityAddressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table
@@ -68,15 +70,13 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
             <span class="tw-block tw-truncate">{{ row.activity }}</span>
           </td>
           <td class="tw-py-2 tw-pr-3 tw-align-top">
-            <a
-              *ngIf="row.url; else noUrl"
-              class="tw-block tw-truncate tw-font-mono tw-text-xs tw-leading-5 tw-text-blue-700 hover:tw-underline"
-              [href]="row.url"
-              [title]="row.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              >{{ row.displayUrl }}</a
-            >
+            <entity-address
+              *ngIf="row.entityAddress; else noUrl"
+              class="tw-block tw-truncate tw-font-mono tw-text-xs tw-leading-5"
+              [url]="row.entityAddress"
+              [access]="row.entityAccess"
+              [justification]="row.entityAccessJustification"
+            ></entity-address>
             <ng-template #noUrl
               ><span class="tw-text-slate-400">—</span></ng-template
             >

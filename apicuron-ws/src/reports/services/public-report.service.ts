@@ -11,6 +11,7 @@ import {
 } from '../../core/schemas/report-tombstone.schema';
 import { Report, ReportModel } from '../../core/schemas/reports.schema';
 import { User } from '../../core/schemas/user.schema';
+import { ExternalEntityAccessRulesService } from '../../resources/partner-resources/services/external-entity-access-rules.service';
 import {
 	ActiveReportDto,
 	RemovedReportDto,
@@ -54,6 +55,7 @@ export class PublicReportService {
 		private readonly tombstoneModel: ReportTombstoneModel,
 		private readonly resourceRepository: PartnerResourceRepository,
 		private readonly config: ConfigService,
+		private readonly externalEntityAccessRules: ExternalEntityAccessRulesService,
 	) {}
 
 	/**
@@ -71,7 +73,7 @@ export class PublicReportService {
 			if (report.privacy !== PrivacyType.public) {
 				throw new NotFoundException(describeNotFound(report_id));
 			}
-			return this.describeActiveReport(report_id, report);
+			return await this.describeActiveReport(report_id, report);
 		}
 
 		const tombstone = await this.tombstoneModel.findOne({ report_id }).lean();
@@ -81,11 +83,13 @@ export class PublicReportService {
 		throw new NotFoundException(describeNotFound(report_id));
 	}
 
-	private describeActiveReport(
+	private async describeActiveReport(
 		report_id: string,
 		report: PublicReport,
-	): ActiveReportDto {
+	): Promise<ActiveReportDto> {
 		const { recorded_at, origin, history } = report.metadata;
+		const [entityAccess] =
+			await this.externalEntityAccessRules.getEntityAccessOfReports([report]);
 		return {
 			report_id,
 			url: this.getReportPageUrl(report_id),
@@ -96,6 +100,7 @@ export class PublicReportService {
 			},
 			activity: { name: report.term.activity_name, term: report.activity_term },
 			entity: report.entity_uri,
+			...entityAccess,
 			resource: { id: report.resource_id, name: report.resource.resource_name },
 			origin,
 			activity_time: report.timestamp,

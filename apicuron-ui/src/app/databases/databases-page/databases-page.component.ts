@@ -1,8 +1,11 @@
 import { Component, OnInit } from "@angular/core";
 import { Observable } from "rxjs";
-import { Resource } from "../../models/resource.model";
+import {
+  ResourcesByOnboardingStatus,
+  splitOnboardedAndOnboardingResources,
+} from "../../models/resource.model";
 import { ResourcesService } from "../../resource/service/resources.service";
-import { shareReplay } from "rxjs/operators";
+import { map, shareReplay } from "rxjs/operators";
 
 @Component({
   selector: "app-databases",
@@ -15,8 +18,8 @@ export class DatabasesPageComponent {
   constructor(private resourceService: ResourcesService) {
     this.resources$ = this.resourceService
       .getAllResources()
-      .pipe(shareReplay());
+      .pipe(map(splitOnboardedAndOnboardingResources), shareReplay());
   }
 
-  resources$: Observable<Resource[]>;
+  resources$: Observable<ResourcesByOnboardingStatus>;
 }

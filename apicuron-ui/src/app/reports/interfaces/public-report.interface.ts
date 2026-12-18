@@ -1,3 +1,5 @@
+import { EntityAccess } from "../helpers/entity-address";
+
 /** One change of the report's state. */
 export interface PublicReportHistoryEntry {
   type: "created" | "removed" | "restored"; // what happened to the report
@@ -17,6 +19,8 @@ export interface ActiveReport {
   contributor: { name: string; orcid: string }; // who is credited
   activity: { name: string; term: string }; // what is credited
   entity: string; // address of what was worked on, as the resource submitted it
+  entity_access: EntityAccess; // whether the resource leaves the address open
+  entity_access_justification?: string; // the resource's public reason for restricting it
   resource: PublicReportResource; // the resource the contribution was made to
   origin: "submission" | "interpretation"; // sent by the resource, or derived from a GitHub contribution
   activity_time: string; // when the contribution was made

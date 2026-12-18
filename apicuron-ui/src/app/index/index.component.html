@@ -22,26 +22,7 @@
         class="tw-mt-5 tw-max-w-5xl tw-space-y-3 tw-text-base lg:tw-text-lg tw-leading-relaxed tw-text-gray-700"
       >
         <p>
-          Publications and their metrics capture only part of research. Much of
-          the work that sustains it goes unrecognised: curated data, research
-          software, training materials and more.
-          The
-          <a
-            href="https://nto-registry.org/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="tw-font-medium tw-text-apicuron-red tw-underline hover:tw-no-underline"
-            >NTO Registry</a
-          >
-          calls these non-traditional research outputs (NTOs).
-          APICURON collects contribution events from partner resources,
-          currently covering data curation, research software and training. It
-          turns them into <strong class="tw-font-semibold tw-text-gray-900">statistics</strong>,
-          <strong class="tw-font-semibold tw-text-gray-900">achievements</strong>
-          and <strong class="tw-font-semibold tw-text-gray-900">leaderboards</strong>,
-          and gives every contributor a
-          <strong class="tw-font-semibold tw-text-gray-900">public profile</strong>
-          they can share.
+          <apicuron-description></apicuron-description>
         </p>
         <!-- ORCID link: contributions of logged-in users are added to their ORCID record -->
         <p class="tw-flex tw-flex-row tw-items-start tw-gap-2">
@@ -257,18 +238,29 @@
     </div>
 
     <p class="tw-mt-3 tw-text-sm tw-text-slate-500" aria-live="polite">
-      Showing {{ browser.shown.length }} of {{ browser.total }} resources
+      Showing {{ browser.shownCount }} of {{ browser.total }} resources
     </p>
 
-    <div
-      *ngIf="browser.shown.length; else noResources"
-      class="tw-mt-2 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6"
-    >
-      <partner-resource
-        *ngFor="let resource of browser.shown; trackBy: trackResource"
-        [resource]="resource"
-      ></partner-resource>
-    </div>
+    <ng-container *ngIf="browser.shownCount; else noResources">
+      <div
+        *ngIf="browser.shown.onboardedResources.length"
+        class="tw-mt-2 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6"
+      >
+        <partner-resource
+          *ngFor="let resource of browser.shown.onboardedResources; trackBy: trackResource"
+          [resource]="resource"
+        ></partner-resource>
+      </div>
+      <ng-container *ngIf="browser.shown.onboardingResources.length">
+        <onboarding-resources-separator class="tw-block tw-mt-8"></onboarding-resources-separator>
+        <div class="tw-mt-4 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6">
+          <partner-resource
+            *ngFor="let resource of browser.shown.onboardingResources; trackBy: trackResource"
+            [resource]="resource"
+          ></partner-resource>
+        </div>
+      </ng-container>
+    </ng-container>
     <ng-template #noResources>
       <div
         class="tw-mt-2 tw-rounded-lg tw-border tw-border-dashed tw-border-slate-300 tw-bg-white tw-px-4 tw-py-10 tw-text-center"

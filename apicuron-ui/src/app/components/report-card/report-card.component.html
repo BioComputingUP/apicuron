@@ -32,22 +32,16 @@
   </header>
 
   <!-- the whole address: its end is what tells the entries apart -->
-  <p class="tw-font-mono tw-text-xs tw-leading-5 tw-break-all">
-    @if (isWebAddress(report.entity_uri)) {
-      <a
-        [href]="report.entity_uri"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="tw-text-blue-700 hover:tw-underline"
-        >{{ readableAddress(report.entity_uri) }}
-        <svg-icon
-          src="assets/svg/external-link.svg"
-          svgClass="tw-h-3 tw-w-3 tw-inline tw-align-baseline"
-        ></svg-icon
-      ></a>
-    } @else {
-      <span class="tw-text-gray-700">{{ report.entity_uri }}</span>
-    }
+  <p class="tw-font-mono tw-text-xs tw-leading-5 tw-break-all tw-text-gray-700">
+    <entity-address
+      [url]="report.entity_uri"
+      [access]="report.entity_access"
+      [justification]="report.entity_access_justification"
+      ><svg-icon
+        src="assets/svg/external-link.svg"
+        svgClass="tw-h-3 tw-w-3 tw-inline tw-align-baseline tw-ml-1"
+      ></svg-icon
+    ></entity-address>
   </p>
 
   @if (term.description) {

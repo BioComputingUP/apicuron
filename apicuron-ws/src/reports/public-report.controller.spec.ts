@@ -13,6 +13,8 @@ import * as request from 'supertest';
 import { PartnerResourceRepository } from '../core/repositories/partner-resource.repository';
 import { ReportTombstone } from '../core/schemas/report-tombstone.schema';
 import { Report } from '../core/schemas/reports.schema';
+import { PartnerResource } from '../core/schemas/resource/partner-resource.schema';
+import { ExternalEntityAccessRulesService } from '../resources/partner-resources/services/external-entity-access-rules.service';
 import { GlobalExceptionFilter } from '../shared/filters/global-exception.filter';
 import { requestIdMiddleware } from '../shared/middlewares/request-id.middleware';
 import { TransformInterceptor } from '../shared/transformer/transform.interceptor';
@@ -104,6 +106,7 @@ describe('PublicReportController GET /reports/:report_id', () => {
 	let reports: Record<string, object>; // stored reports by report_id
 	let tombstones: Record<string, object>; // tombstones by report_id
 	let resources: Record<string, object>; // existing resources by resource_id
+	let entityAccessRules: object[] | undefined; // the entity_access_rules of the resource disprot
 	let reportModel: { findOne: jest.Mock };
 
 	// a model whose findOne answers from one of the records above, applying every field of the filter
@@ -128,13 +131,26 @@ describe('PublicReportController GET /reports/:report_id', () => {
 		reports = { 'public-id': storedReport() };
 		tombstones = { 'removed-id': tombstone() };
 		resources = { disprot: { resource_id: 'disprot', resource_name: 'DisProt' } };
+		entityAccessRules = undefined;
 		reportModel = modelOf(() => reports);
 
 		const moduleRef = await Test.createTestingModule({
 			controllers: [PublicReportController],
 			providers: [
 				PublicReportService,
+				ExternalEntityAccessRulesService,
 				{ provide: getModelToken(Report.name), useValue: reportModel },
+				{
+					// read by ExternalEntityAccessRulesService for the rules of the report's resource
+					provide: getModelToken(PartnerResource.name),
+					useValue: {
+						find: () => ({
+							lean: async () => [
+								{ resource_id: 'disprot', entity_access_rules: entityAccessRules },
+							],
+						}),
+					},
+				},
 				{
 					provide: getModelToken(ReportTombstone.name),
 					useValue: modelOf(() => tombstones),
@@ -187,6 +203,7 @@ describe('PublicReportController GET /reports/:report_id', () => {
 						term: 'region_first_generation',
 					},
 					entity: 'https://identifiers.org/disprot:DP00034',
+					entity_access: 'open',
 					resource: { id: 'disprot', name: 'DisProt' },
 					origin: 'submission',
 					activity_time: ACTIVITY_TIME.toISOString(),
@@ -200,6 +217,34 @@ describe('PublicReportController GET /reports/:report_id', () => {
 					license: 'https://apicuron.org/about#license',
 				},
 			});
+		});
+
+		it('gives the entity access and justification of the rule with the longest matching prefix', async () => {
+			entityAccessRules = [
+				{ prefix: '', access: 'open' },
+				{
+					prefix: 'https://identifiers.org/disprot:',
+					access: 'restricted',
+					justification: 'Entries are visible to registered users only.',
+				},
+			];
+
+			const { body } = await get('public-id').expect(200);
+
+			expect(body.data).toMatchObject({
+				entity: 'https://identifiers.org/disprot:DP00034',
+				entity_access: 'restricted',
+				entity_access_justification: 'Entries are visible to registered users only.',
+			});
+		});
+
+		it('leaves the justification out when the winning rule has none', async () => {
+			entityAccessRules = [{ prefix: '', access: 'restricted' }];
+
+			const { body } = await get('public-id').expect(200);
+
+			expect(body.data.entity_access).toBe('restricted');
+			expect(body.data).not.toHaveProperty('entity_access_justification');
 		});
 
 		it('answers the same with the version header', async () => {
@@ -279,6 +324,25 @@ describe('PublicReportController GET /reports/:report_id', () => {
 				state: 'not_found',
 			});
 		});
+	});
+
+	it('gives no entity access on a removed, unknown or private report', async () => {
+		entityAccessRules = [
+			{ prefix: '', access: 'restricted', justification: 'Visible to registered users only.' },
+		];
+		reports['private-id'] = storedReport({ report_id: 'private-id', privacy: 'private' });
+
+		for (const report_id of ['removed-id', 'private-id', 'unknown-id']) {
+			const keys = keysOf((await get(report_id)).body);
+			expect({ report_id, keys }).not.toEqual({
+				report_id,
+				keys: expect.arrayContaining(['entity_access']),
+			});
+			expect({ report_id, keys }).not.toEqual({
+				report_id,
+				keys: expect.arrayContaining(['entity_access_justification']),
+			});
+		}
 	});
 
 	it('never answers with a field that identifies an account or is internal', async () => {

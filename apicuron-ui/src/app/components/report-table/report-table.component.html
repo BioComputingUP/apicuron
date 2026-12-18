@@ -34,21 +34,12 @@
         </span>
       </td>
       <!-- cut to fit, the whole address is in the tooltip -->
-      <td class="tw-px-3 tw-py-2 tw-max-w-[24rem] tw-truncate">
-        @if (isWebAddress(report.entity_uri)) {
-          <a
-            [href]="report.entity_uri"
-            [title]="report.entity_uri"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="tw-font-mono tw-text-xs tw-text-blue-700 hover:tw-underline"
-            >{{ readableAddress(report.entity_uri) }}</a
-          >
-        } @else {
-          <span class="tw-font-mono tw-text-xs" [title]="report.entity_uri">{{
-            report.entity_uri
-          }}</span>
-        }
+      <td class="tw-px-3 tw-py-2 tw-max-w-[24rem] tw-truncate tw-font-mono tw-text-xs">
+        <entity-address
+          [url]="report.entity_uri"
+          [access]="report.entity_access"
+          [justification]="report.entity_access_justification"
+        ></entity-address>
       </td>
       <td
         class="tw-px-3 tw-py-2 tw-whitespace-nowrap tw-tabular-nums tw-text-slate-600"

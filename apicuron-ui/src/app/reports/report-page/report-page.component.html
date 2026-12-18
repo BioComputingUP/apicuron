@@ -33,28 +33,31 @@
 
           <dt class="tw-text-sm tw-text-gray-500">Entity</dt>
           <dd class="tw-min-w-0">
-            <!-- always readable, and a link only when a browser can open it -->
-            @if (isWebAddress(report.entity)) {
-              <a
-                [href]="report.entity"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="tw-font-mono tw-text-sm tw-text-blue-700 tw-break-all hover:tw-underline"
-                >{{ readableAddress(report.entity) }}</a
-              >
-            } @else {
-              <span class="tw-font-mono tw-text-sm tw-break-all">{{
-                report.entity
-              }}</span>
+            <entity-address
+              class="tw-font-mono tw-text-sm tw-break-all"
+              layout="page"
+              [url]="report.entity"
+              [access]="report.entity_access"
+              [justification]="report.entity_access_justification"
+            ></entity-address>
+            <!-- a restricted address shows its label instead -->
+            @if (!isRestrictedAccess(report.entity_access)) {
+              <p class="tw-mt-1 tw-text-xs tw-text-gray-500">
+                @if (report.origin === "interpretation") {
+                  Address of the GitHub contribution.
+                } @else {
+                  Address provided by {{ report.resource.name }}.
+                }
+                It may have moved or require access.
+              </p>
             }
-            <p class="tw-mt-1 tw-text-xs tw-text-gray-500">
-              @if (report.origin === "interpretation") {
-                Address of the GitHub contribution.
-              } @else {
-                Address provided by {{ report.resource.name }}.
-              }
-              It may have moved or require access.
-            </p>
+            <a
+              [href]="buildLinkProblemIssueUrl(report)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="tw-mt-1 tw-inline-block tw-text-xs tw-text-apicuron-purple-500 hover:tw-underline"
+              >Problem with this link?</a
+            >
           </dd>
 
           <dt class="tw-text-sm tw-text-gray-500">Origin</dt>
@@ -96,6 +99,7 @@
             class="tw-text-apicuron-purple-500 hover:tw-underline"
             >Licence</a
           >
+          <ng-container [ngTemplateOutlet]="aboutReportIdsLink"></ng-container>
         </p>
       }
       @case ("removed") {
@@ -118,6 +122,10 @@
           <dt class="tw-text-sm tw-text-gray-500">Removed</dt>
           <dd>{{ report.removed_at | date: dateFormat : "UTC" }}</dd>
         </dl>
+
+        <p class="tw-mt-4 tw-text-sm">
+          <ng-container [ngTemplateOutlet]="aboutReportIdsLink"></ng-container>
+        </p>
       }
       @case ("not_found") {
         <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold">Report not found</h2>
@@ -134,3 +142,12 @@
     }
   }
 </div>
+
+<!-- explains report IDs, addresses and removal notices; shown on active and removed reports -->
+<ng-template #aboutReportIdsLink>
+  <a
+    routerLink="/docs/report-identifiers"
+    class="tw-text-apicuron-purple-500 hover:tw-underline"
+    >About report IDs</a
+  >
+</ng-template>

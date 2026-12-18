@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { AngularSvgIconModule } from 'angular-svg-icon';
 import { PostAuthPageComponent } from './post-auth/post-auth-page/post-auth-page.component';
 import { AuthModule } from '../auth/auth.module';
+import { ApicuronDescriptionComponent } from '../components/apicuron-description/apicuron-description.component';
 
 
 @NgModule({
@@ -31,7 +32,8 @@ import { AuthModule } from '../auth/auth.module';
     RouterModule,
     AngularSvgIconModule,
     ResourceModule,
-    AuthModule
+    AuthModule,
+    ApicuronDescriptionComponent,
   ],
   exports: [
     IndexComponent,

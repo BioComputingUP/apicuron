@@ -63,10 +63,13 @@ export class DocumentationComponent implements OnInit, OnDestroy {
       title: string,
       text: string
     ): string => {
+      // marked passes null when the Markdown link has no title
+      const titleAttribute = title ? ` title="${title}"` : "";
       if (href.startsWith("/")) {
-        return `<a title="${title}" onclick="markedClick('${href}')">${text}</a>`;
+        // a real href keeps the link copyable and openable in a new tab; the click navigates inside the app
+        return `<a href="${href}"${titleAttribute} onclick="markedClick('${href}'); return false;">${text}</a>`;
       }
-      return `<a title="${title}" href="${href}">${text}</a>`;
+      return `<a href="${href}"${titleAttribute}>${text}</a>`;
     };
 
     this.anchors = new AnchorJS({

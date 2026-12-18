@@ -10,6 +10,10 @@ import {
 import { PrivacyType, ResourceCategories, ResourceCategory } from '../../enums';
 import { AchievementDef } from '../achievements-def/achievement-def.schema';
 import {
+	EntityAccessRule,
+	EntityAccessRuleSchema,
+} from '../components/entity-access-rule.schema';
+import {
 	LeaderboardSettings,
 	LeaderboardType,
 } from '../components/leaderboard-preferences.schema';
@@ -130,6 +134,10 @@ export class PartnerResource {
 
 	@Prop({ type: [ResourceSourceSchema], default: [] })
 	sources: ResourceSource[];
+
+	// absent when the resource has no rule, so every entity address of it is open
+	@Prop({ type: [EntityAccessRuleSchema], default: undefined })
+	entity_access_rules?: EntityAccessRule[];
 
 	created_at: Date;
 	updated_at: Date;
