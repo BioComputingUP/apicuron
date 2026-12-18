@@ -255,8 +255,7 @@
               "/docs",
               "/docs",
               "/docs/developer-guide/index",
-              "/docs/developer-guide/integration",
-              "/docs/developer-guide/privacy"
+              "/docs/developer-guide/integration"
             ]
           },
           "configurations": {
