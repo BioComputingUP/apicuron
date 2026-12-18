@@ -1,64 +1,82 @@
-<div class="tw-relative tw-mt-6">
+<div class="tw-relative tw-mt-4">
   <report-filter-form
     (reportFilter)="updateReportFilter($event)"
     [terms]="terms$ | async"
   ></report-filter-form>
 </div>
 
-<div></div>
 
 <div
-  class="tw-relative tw-w-full tw-flex tw-flex-row tw-flex-wrap sm:tw-pt-2"
+  class="tw-mt-3 tw-flex tw-flex-col tw-gap-2"
   *ngIf="paginatedReports$ | async as filteredReports"
 >
-  <div class="tw-w-full tw-flex tw-flex-row tw-justify-end tw-gap-1 tw-py-1">
-    <button
-      class="tw-rounded-full tw-p-1"
-      [ngClass]="{
-        'tw-bg-gray-700 tw-text-gray-300': viewType == 'grid',
-        'tw-bg-gray-300 tw-text-gray-700': viewType == 'table'
-      }"
-      (click)="viewType = 'grid'"
-    >
-      <svg-icon src="assets/svg/grid.svg" svgClass="tw-w-4 tw-h-4"></svg-icon>
-    </button>
-    <button
-      class="tw-rounded-full tw-p-1"
-      [ngClass]="{
-        'tw-bg-gray-700 tw-text-gray-300': viewType == 'table',
-        'tw-bg-gray-300 tw-text-gray-700': viewType == 'grid'
-      }"
-      (click)="viewType = 'table'"
-    >
-      <svg-icon src="assets/svg/table.svg" svgClass="tw-w-4 tw-h-4"></svg-icon>
-    </button>
+  <!-- how many reports match, and how to show them -->
+  <div class="tw-flex tw-flex-row tw-items-center tw-justify-between">
+    <p class="tw-text-sm tw-text-slate-600">
+      Total contributions:
+      <span class="tw-font-semibold tw-text-gray-900">{{
+        filteredReports.meta.pagination.total | number
+      }}</span>
+    </p>
+    <div class="tw-flex tw-flex-row tw-gap-1" role="group" aria-label="View">
+      <button
+        type="button"
+        class="tw-rounded-full tw-p-1"
+        title="Grid"
+        aria-label="Grid"
+        [attr.aria-pressed]="viewType == 'grid'"
+        [ngClass]="{
+          'tw-bg-gray-700 tw-text-gray-300': viewType == 'grid',
+          'tw-bg-gray-300 tw-text-gray-700': viewType == 'table'
+        }"
+        (click)="viewType = 'grid'"
+      >
+        <svg-icon src="assets/svg/grid.svg" svgClass="tw-w-4 tw-h-4"></svg-icon>
+      </button>
+      <button
+        type="button"
+        class="tw-rounded-full tw-p-1"
+        title="Table"
+        aria-label="Table"
+        [attr.aria-pressed]="viewType == 'table'"
+        [ngClass]="{
+          'tw-bg-gray-700 tw-text-gray-300': viewType == 'table',
+          'tw-bg-gray-300 tw-text-gray-700': viewType == 'grid'
+        }"
+        (click)="viewType = 'table'"
+      >
+        <svg-icon src="assets/svg/table.svg" svgClass="tw-w-4 tw-h-4"></svg-icon>
+      </button>
+    </div>
   </div>
 
-  <div class="tw-overflow-x-auto tw-w-full" *ngIf="viewType == 'table'">
+  <div
+    class="tw-overflow-x-auto tw-w-full tw-rounded-md tw-border tw-border-slate-200"
+    *ngIf="viewType == 'table'"
+  >
     <report-table [reports]="filteredReports.data"> </report-table>
   </div>
-  <ng-container *ngIf="viewType == 'grid'">
-    <div
-      class="tw-w-1/2 sm:tw-w-1/4 tw-p-1"
+  <div
+    *ngIf="viewType == 'grid'"
+    class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-2"
+  >
+    <report-card
       *ngFor="let report of filteredReports.data"
-    >
-      <report-card [term]="report.term" [report]="report"></report-card>
-    </div>
-  </ng-container>
-</div>
-
-<div
-  class="tw-mt-auto tw-flex tw-flex-row tw-justify-between tw-p-2"
-  *ngIf="paginatedReports$ | async as reports"
->
-  <div class="tw-block">
-    Total contributions: {{ reports.meta.pagination.total }}
+      [term]="report.term"
+      [report]="report"
+    ></report-card>
   </div>
-  <pagination
-    [totalItems]="reports.meta.pagination.total"
-    [itemsPerPage]="reports.meta.pagination.limit"
-    [page]="page$ | async"
-    (pageChanged)="update_page($event.page)"
-    [maxSize]="5"
-  ></pagination>
+
+  <div
+    class="tw-flex tw-justify-end tw-pt-2"
+    *ngIf="filteredReports.meta.pagination.total > filteredReports.meta.pagination.limit"
+  >
+    <pagination
+      [totalItems]="filteredReports.meta.pagination.total"
+      [itemsPerPage]="filteredReports.meta.pagination.limit"
+      [page]="page$ | async"
+      (pageChanged)="update_page($event.page)"
+      [maxSize]="5"
+    ></pagination>
+  </div>
 </div>

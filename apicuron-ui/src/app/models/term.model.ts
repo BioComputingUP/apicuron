@@ -71,11 +71,12 @@ export class Term implements Deserializable, Serializable {
     return form;
   }
 
+  /** classes giving the colour of the activity type, the same in every report list */
   categoryColor() {
     const converter = {
-      "tw-text-green-100 tw-bg-green-500": "generation",
-      "tw-text-orange-100 tw-bg-orange-500": "revision",
-      "tw-text-red-100 tw-bg-red-500": "invalidation",
+      "tw-text-white tw-bg-generation": "generation",
+      "tw-text-white tw-bg-revision": "revision",
+      "tw-text-white tw-bg-invalidation": "invalidation",
     };
 
     return _.mapValues(converter, (category) => category == this.category);

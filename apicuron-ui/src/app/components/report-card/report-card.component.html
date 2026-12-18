@@ -1,89 +1,69 @@
-<style>
-  .custom-tooltip {
-    background-color: white;
-    color: #333;
-    border: 1px solid black;
-    padding: 8px 12px;
-    border-radius: 4px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    font-size: 14px;
-    max-width: 300px;
-    white-space: normal;
-    word-wrap: break-word;
-  }
-</style>
-
-<div
-  class="tw-bg-white tw-rounded-md tw-border tw-border-slate-200 tw-shadow-sm tw-p-2 tw-h-full tw-flex tw-flex-col tw-overflow-hidden hover:tw-shadow-md"
+<article
+  class="tw-bg-white tw-rounded-md tw-border tw-border-slate-200 tw-p-3 tw-h-full tw-flex tw-flex-col tw-gap-2 hover:tw-border-slate-300"
 >
-  <h3
-    class="tw-text-gray-800 tw-font-dm-sans tw-text-sm sm:tw-text-base tw-font-semibold hover:tw-underline"
-  >
-    <a [routerLink]="report.report_id ? ['/reports', report.report_id] : null">{{
-      term.name
-    }}</a>
-  </h3>
-  <div
-    class="tw-text-xs tw-text-gray-500 tw-font-mono tw-truncate sm:tw-mb-2"
-    title="{{ report.entity_uri }}"
-  >
+  <!-- what was done, and what it is worth -->
+  <header class="tw-flex tw-items-start tw-justify-between tw-gap-3">
+    <div class="tw-min-w-0">
+      <h3
+        class="tw-font-dm-sans tw-font-semibold tw-text-gray-900 tw-leading-snug"
+      >
+        <a
+          [routerLink]="report.report_id ? ['/reports', report.report_id] : null"
+          class="hover:tw-underline"
+          >{{ term.name }}</a
+        >
+      </h3>
+      <p
+        class="tw-mt-0.5 tw-flex tw-items-center tw-gap-1.5 tw-text-xs tw-text-slate-500"
+      >
+        <span
+          class="tw-h-2 tw-w-2 tw-rounded-full tw-shrink-0"
+          [ngClass]="term.categoryColor()"
+        ></span>
+        {{ term.category }}
+      </p>
+    </div>
+    <div class="tw-shrink-0 tw-text-right">
+      <p class="tw-text-xs tw-text-slate-500">Score</p>
+      <p class="tw-font-semibold tw-text-gray-900 tw-tabular-nums">
+        {{ term.score }}
+      </p>
+    </div>
+  </header>
+
+  <!-- the whole address: its end is what tells the entries apart -->
+  <p class="tw-font-mono tw-text-xs tw-leading-5 tw-break-all">
     @if (isWebAddress(report.entity_uri)) {
       <a
         [href]="report.entity_uri"
         target="_blank"
         rel="noopener noreferrer"
         class="tw-text-blue-700 hover:tw-underline"
-        >{{ readableAddress(report.entity_uri) }}</a
-      >
+        >{{ readableAddress(report.entity_uri) }}
+        <svg-icon
+          src="assets/svg/external-link.svg"
+          svgClass="tw-h-3 tw-w-3 tw-inline tw-align-baseline"
+        ></svg-icon
+      ></a>
     } @else {
-      {{ report.entity_uri }}
+      <span class="tw-text-gray-700">{{ report.entity_uri }}</span>
     }
-  </div>
-  <span class="tw-text-xs tw-text-slate-500 tw-font-medium tw-font-dm-sans">
-    {{ report.formattedDate }}
-  </span>
-  <report-link [reportId]="report.report_id"></report-link>
-
-  <!-- Description with custom tooltip -->
-  <p
-    class="tw-text-gray-500 tw-font-medium sm:tw-mb-2 tw-text-xs sm:tw-text-sm"
-    [ngClass]="{ 'tw-truncate': truncate_description }"
-    (mouseenter)="openTooltip($event)"
-    (mouseleave)="closeTooltip()"
-  >
-    {{ term.description }}
   </p>
 
-  <!-- Tooltip Template -->
-  <ng-template #tooltipTemplate>
-    <div class="custom-tooltip">
+  @if (term.description) {
+    <p
+      class="tw-text-sm tw-text-slate-500"
+      [class.tw-line-clamp-2]="truncate_description"
+      [title]="term.description"
+    >
       {{ term.description }}
-    </div>
-  </ng-template>
+    </p>
+  }
 
-  <!-- Score and Category -->
-  <div
-    class="tw-flex tw-flex-row tw-items-center tw-justify-between tw-mt-auto"
+  <footer
+    class="tw-mt-auto tw-pt-2 tw-border-t tw-border-slate-100 tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-xs tw-text-slate-500"
   >
-    <div class="tw-flex tw-flex-row tw-items-center">
-      <div
-        [title]="'score value for ' + term.name"
-        class="tw-rounded-full tw-h-5 tw-w-5 tw-flex tw-items-center tw-justify-center tw-mr-1"
-        [ngClass]="categoryColor()"
-      >
-        <span class="tw-font-bold tw-text-xs tw-cursor-default">{{
-          term.score
-        }}</span>
-      </div>
-    </div>
-
-    <div>
-      <span
-        class="tw-text-xs tw-font-bold tw-rounded-full tw-px-1 sm:tw-px-2 sm:tw-py-1"
-        [ngClass]="categoryColor()"
-      >
-        {{ term.category }}
-      </span>
-    </div>
-  </div>
-</div>
+    <span class="tw-tabular-nums">{{ report.timestamp | date: "d MMM y" }}</span>
+    <report-link [reportId]="report.report_id"></report-link>
+  </footer>
+</article>

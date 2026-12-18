@@ -1,39 +1,53 @@
-<form [formGroup]="form" class="tw-shadow-md tw-flex tw-flex-row tw-flex-wrap md:tw-flex-nowrap sm:tw-p-1 tw-bg-white tw-rounded tw-p-1 md:tw-p-2">
-    <div class="tw-w-1/2 md:tw-w-1/6 tw-flex tw-flex-col tw-items-start tw-pb-2 md:tw-pb-0 tw-pr-0 md:tw-pr-2">
-        <span class="tw-text-sm tw-font-bold tw-tracking-wide tw-text-gray-700">From</span>
-        <input type="date" name="" id="" class="tw-w-full tw-h-6 tw-grow focus:tw-outline-none"
-            formControlName="from">
-    </div>
-    <div class="tw-w-1/2 md:tw-w-1/6 tw-flex tw-flex-col tw-items-start tw-pb-2 md:tw-pb-0 tw-pr-0 md:tw-pr-2">
-        <span class="tw-text-sm tw-font-bold tw-tracking-wide tw-text-gray-700">To</span>
-        <input type="date" name="" id="" class="tw-w-full tw-h-6 tw-grow focus:tw-outline-none"
-            formControlName="to">
-    </div>
-    <div class="tw-w-full md:tw-w-1/3 tw-flex tw-flex-col tw-items-start tw-pb-2 md:tw-pb-0 tw-pr-0 md:tw-pr-2">
-        <span class="tw-text-sm tw-font-bold tw-tracking-wide tw-text-gray-700">Filter By Activity</span>
-        <select-multiple class="tw-w-full" [completeSet]="itemizedTerms" formControlName="activity_terms"
-            hintText="Select Activities to filter By"></select-multiple>
-    </div>
-    <div class="tw-w-1/2 md:tw-w-1/6 tw-flex tw-flex-col tw-items-start tw-pb-2 md:tw-pb-0 tw-pr-0 md:tw-pr-2">
-        <span class="tw-text-sm tw-font-bold tw-tracking-wide tw-text-gray-700">Sort By</span>
-        <select name="" id="" class="tw-bg-white tw-p-1 tw-text-gray-700 tw-grow focus:tw-outline-none"
-            formControlName="sortBy">
-            <option class="tw-text-sm tw-tracking-wide tw-text-gray-700 tw-whitespace-break-spaces tw-bg-white"
-                *ngFor="let field of sortFields" [value]="field.value" [selected]="field.value == 'timestamp'">
-                {{ field.text }}</option>
-        </select>
-    </div>
-    <div class="tw-w-1/2 md:tw-w-1/6 tw-flex tw-flex-col tw-items-start tw-pb-2 md:tw-pb-0 tw-pr-0 md:tw-pr-2">
-        <span class="tw-text-sm tw-font-bold tw-tracking-wide tw-text-gray-700">Sort Order</span>
-        <select name="" id="" class="tw-bg-white tw-p-1 tw-text-gray-700 tw-grow focus:tw-outline-none"
-            formControlName="sortOrder">
-            <option class="tw-text-sm tw-tracking-wide tw-text-gray-700 tw-whitespace-break-spaces"
-                [value]="-1">
-                Decending</option>
-            <option class="tw-text-sm tw-tracking-wide tw-text-gray-700 tw-whitespace-break-spaces" [value]="1">
-                Ascending</option>
-
-        </select>
-
-    </div>
+<form
+  [formGroup]="form"
+  class="tw-grid tw-grid-cols-2 md:tw-grid-cols-[1fr_1fr_2fr_1fr_1fr] tw-gap-3 tw-bg-white tw-rounded-md tw-border tw-border-slate-200 tw-p-3"
+>
+  <label class="tw-flex tw-flex-col tw-gap-1">
+    <span class="tw-text-xs tw-font-medium tw-text-slate-500">From</span>
+    <input
+      type="date"
+      class="tw-w-full tw-rounded tw-border tw-border-slate-300 tw-px-2 tw-py-1 tw-text-sm focus:tw-outline-none focus:tw-border-apicuron-purple-500"
+      formControlName="from"
+    />
+  </label>
+  <label class="tw-flex tw-flex-col tw-gap-1">
+    <span class="tw-text-xs tw-font-medium tw-text-slate-500">To</span>
+    <input
+      type="date"
+      class="tw-w-full tw-rounded tw-border tw-border-slate-300 tw-px-2 tw-py-1 tw-text-sm focus:tw-outline-none focus:tw-border-apicuron-purple-500"
+      formControlName="to"
+    />
+  </label>
+  <div class="tw-col-span-2 md:tw-col-span-1 tw-flex tw-flex-col tw-gap-1">
+    <span class="tw-text-xs tw-font-medium tw-text-slate-500"
+      >Filter By Activity</span
+    >
+    <select-multiple
+      class="tw-w-full tw-rounded tw-border tw-border-slate-300 tw-px-1 tw-text-sm"
+      [completeSet]="itemizedTerms"
+      formControlName="activity_terms"
+      hintText="Select Activities to filter By"
+    ></select-multiple>
+  </div>
+  <label class="tw-flex tw-flex-col tw-gap-1">
+    <span class="tw-text-xs tw-font-medium tw-text-slate-500">Sort By</span>
+    <select
+      class="tw-w-full tw-rounded tw-border tw-border-slate-300 tw-bg-white tw-px-2 tw-py-1 tw-text-sm focus:tw-outline-none focus:tw-border-apicuron-purple-500"
+      formControlName="sortBy"
+    >
+      <option *ngFor="let field of sortFields" [value]="field.value">
+        {{ field.text }}
+      </option>
+    </select>
+  </label>
+  <label class="tw-flex tw-flex-col tw-gap-1">
+    <span class="tw-text-xs tw-font-medium tw-text-slate-500">Sort Order</span>
+    <select
+      class="tw-w-full tw-rounded tw-border tw-border-slate-300 tw-bg-white tw-px-2 tw-py-1 tw-text-sm focus:tw-outline-none focus:tw-border-apicuron-purple-500"
+      formControlName="sortOrder"
+    >
+      <option [value]="-1">Descending</option>
+      <option [value]="1">Ascending</option>
+    </select>
+  </label>
 </form>
