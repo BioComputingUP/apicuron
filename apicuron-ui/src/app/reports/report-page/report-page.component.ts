@@ -5,6 +5,7 @@ import { Observable, of } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import { EntityAddressComponent } from "src/app/components/entity-address/entity-address.component";
 import { isRestrictedAccess } from "../helpers/entity-address";
+import { buildLinkProblemIssueUrl } from "../helpers/link-problem-issue";
 import { PublicReport } from "../interfaces/public-report.interface";
 import { ReportsModule } from "../reports.module";
 import { ReportsService } from "../services/reports.service";
@@ -39,6 +40,7 @@ export class ReportPageComponent {
   };
 
   readonly isRestrictedAccess = isRestrictedAccess;
+  readonly buildLinkProblemIssueUrl = buildLinkProblemIssueUrl;
 
   constructor(route: ActivatedRoute, private reports: ReportsService) {
     this.report$ = route.paramMap.pipe(
