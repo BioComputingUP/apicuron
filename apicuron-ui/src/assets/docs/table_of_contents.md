@@ -15,6 +15,11 @@
   - [Submitting Curation Data (Reports)](/docs/developer-guide/integration#submitting-curation-data-reports)
 - [Web Components and Widgets](/docs/developer-guide/widgets#web-components-and-widgets)
   - [Leaderboard Widget](/docs/developer-guide/widgets#leaderboard-widget)
+- [Report identifiers](/docs/report-identifiers)
+  - [The report ID](/docs/report-identifiers#the-report-id)
+  - [Addresses](/docs/report-identifiers#addresses)
+  - [Removed reports](/docs/report-identifiers#removed-reports)
+  - [Responses of the JSON address](/docs/report-identifiers#responses-of-the-json-address)
 - [Privacy](/docs/developer-guide/privacy)
 
 # [API Documentation](/api)

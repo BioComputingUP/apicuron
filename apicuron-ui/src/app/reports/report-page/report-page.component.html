@@ -99,6 +99,7 @@
             class="tw-text-apicuron-purple-500 hover:tw-underline"
             >Licence</a
           >
+          <ng-container [ngTemplateOutlet]="aboutReportIdsLink"></ng-container>
         </p>
       }
       @case ("removed") {
@@ -121,6 +122,10 @@
           <dt class="tw-text-sm tw-text-gray-500">Removed</dt>
           <dd>{{ report.removed_at | date: dateFormat : "UTC" }}</dd>
         </dl>
+
+        <p class="tw-mt-4 tw-text-sm">
+          <ng-container [ngTemplateOutlet]="aboutReportIdsLink"></ng-container>
+        </p>
       }
       @case ("not_found") {
         <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold">Report not found</h2>
@@ -137,3 +142,12 @@
     }
   }
 </div>
+
+<!-- explains report IDs, addresses and removal notices; shown on active and removed reports -->
+<ng-template #aboutReportIdsLink>
+  <a
+    routerLink="/docs/report-identifiers"
+    class="tw-text-apicuron-purple-500 hover:tw-underline"
+    >About report IDs</a
+  >
+</ng-template>

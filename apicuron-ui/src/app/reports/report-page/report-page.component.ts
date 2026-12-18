@@ -1,4 +1,4 @@
-import { AsyncPipe, DatePipe } from "@angular/common";
+import { AsyncPipe, DatePipe, NgTemplateOutlet } from "@angular/common";
 import { Component } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Observable, of } from "rxjs";
@@ -19,7 +19,14 @@ interface ReportLoadFailure {
 @Component({
   selector: "app-report-page",
   standalone: true,
-  imports: [AsyncPipe, DatePipe, RouterLink, ReportsModule, EntityAddressComponent],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    ReportsModule,
+    EntityAddressComponent,
+  ],
   templateUrl: "./report-page.component.html",
 })
 export class ReportPageComponent {
