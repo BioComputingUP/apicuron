@@ -2,8 +2,11 @@ import { CommonModule } from "@angular/common";
 import { ChangeDetectionStrategy, Component, Input } from "@angular/core";
 import { Report } from "src/app/models/report.model";
 import { Term } from "src/app/models/term.model";
+import { ReportLinkComponent } from "src/app/components/report-link/report-link.component";
+import { readableAddress } from "src/app/reports/helpers/entity-address";
 
 export interface ContributionRow {
+  reportId?: string; // opens the report page
   activity: string;
   description: string; // term description for hover
   url: string; // entity url
@@ -16,22 +19,23 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
   const term = terms.find((t) => t.activity_term == report.activity_term);
   const url = report.entity_uri ?? "";
   return {
+    reportId: report.report_id,
     activity: term?.activity_name || report.activity_term,
     description: term?.description ?? "",
     url,
-    displayUrl: url.replace(/^[a-z][a-z0-9+.-]*:\/\/(www\.)?/i, ""),
+    displayUrl: readableAddress(url),
     date: report.timestamp,
   };
 }
 
 /**
- * Table of contributions: activity, entry, date. Every other row is tinted
+ * Table of contributions: activity, entry, report ID, date. Every other row is tinted
  * with a light shade of the resource colour.
  */
 @Component({
   selector: "contribution-list",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReportLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table
@@ -46,6 +50,7 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
             Activity
           </th>
           <th class="tw-py-1.5 tw-pr-3 tw-font-medium">Entry</th>
+          <th class="tw-w-20 tw-py-1.5 tw-pr-3 tw-font-medium">Report ID</th>
           <th class="tw-w-24 tw-py-1.5 tw-pr-2 tw-text-right tw-font-medium">
             Date
           </th>
@@ -75,6 +80,9 @@ export function toContributionRow(report: Report, terms: Term[]): ContributionRo
             <ng-template #noUrl
               ><span class="tw-text-slate-400">—</span></ng-template
             >
+          </td>
+          <td class="tw-py-2 tw-pr-3 tw-align-top">
+            <report-link [reportId]="row.reportId"></report-link>
           </td>
           <td
             class="tw-py-2 tw-pr-2 tw-align-top tw-text-right tw-whitespace-nowrap tw-tabular-nums tw-text-slate-500"

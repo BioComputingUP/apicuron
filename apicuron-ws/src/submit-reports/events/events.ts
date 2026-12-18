@@ -26,14 +26,7 @@ export interface IReportSubmittedEventPayload {
 	league_data: League;
 }
 
-export const AllResourceReportsDeletedEvent = 'post.reports.deleteall.resource';
-export interface IAllResourceReportsDeletedEventPayload {
-	resource_id: string;
-}
-
+/** Reports of these resources were added or removed in bulk: their aggregates are recomputed whole. */
 export class BulkSubmissionEvent {
-	constructor(
-		public readonly submitter_orcid: string,
-		public readonly resource_ids: string[],
-	) {}
+	constructor(public readonly resource_ids: string[]) {}
 }

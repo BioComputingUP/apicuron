@@ -12,6 +12,7 @@ import { readFile } from 'fs/promises';
 import { FilterQuery, LeanDocument, Types } from 'mongoose';
 import { join } from 'path';
 import { PartnerResourceRepository } from 'src/core/repositories/partner-resource.repository';
+import { ReportRemovalService } from 'src/core/services/report-removal.service';
 import { SourceSystem } from 'src/core/schemas/components/resource-source.schema';
 import { StorageType } from 'src/storage/storage.config';
 import { FileUploadDto } from 'src/util/file-upload.helper';
@@ -43,6 +44,7 @@ export class PartnerResourcesService {
 		private storageService: StorageService,
 		@InjectModel(PartnerResource.name)
 		protected readonly partnerResourceModel: PartnerResourceModel,
+		private reportRemoval: ReportRemovalService,
 	) {}
 
 	logger = new Logger(PartnerResourcesService.name);
@@ -145,6 +147,10 @@ export class PartnerResourcesService {
 			resourceUpdated,
 			`Resource with ID ${deleteLeague.resource_id} not found.`,
 		);
+		await this.reportRemoval.removeReports({
+			resource_id: deleteLeague.resource_id,
+			league: deleteLeague.league,
+		});
 		await this.eventEmitter.emitAsync(
 			LeagueDeletedEvent.name,
 			new LeagueDeletedEvent(deleteLeague.league, deleteLeague.resource_id),

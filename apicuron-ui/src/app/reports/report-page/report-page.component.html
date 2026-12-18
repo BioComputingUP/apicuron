@@ -1,0 +1,136 @@
+<div class="main-content tw-max-w-4xl">
+  @if (report$ | async; as report) {
+    @switch (report.state) {
+      @case ("active") {
+        <p class="tw-text-sm tw-text-gray-500">Report</p>
+        <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold tw-mb-1">
+          {{ report.activity.name }}
+        </h2>
+        <p class="tw-font-mono tw-text-sm tw-text-gray-600 tw-break-all">
+          {{ report.report_id }}
+        </p>
+
+        <dl
+          class="tw-mt-6 tw-bg-white tw-rounded-md tw-border tw-border-gray-200 tw-p-5 tw-grid tw-gap-x-6 tw-gap-y-4 sm:tw-grid-cols-[10rem_1fr] tw-text-gray-800"
+        >
+          <dt class="tw-text-sm tw-text-gray-500">Contributor</dt>
+          <dd>
+            <a
+              [routerLink]="['/contributors', report.contributor.orcid]"
+              class="tw-text-apicuron-purple-500 tw-font-bold hover:tw-underline"
+              >{{ report.contributor.name }}</a
+            >
+          </dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Resource</dt>
+          <dd>
+            <a
+              [routerLink]="['/resources', report.resource.id]"
+              class="tw-text-apicuron-purple-500 tw-font-bold hover:tw-underline"
+              >{{ report.resource.name }}</a
+            >
+          </dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Entity</dt>
+          <dd class="tw-min-w-0">
+            <!-- always readable, and a link only when a browser can open it -->
+            @if (isWebAddress(report.entity)) {
+              <a
+                [href]="report.entity"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="tw-font-mono tw-text-sm tw-text-blue-700 tw-break-all hover:tw-underline"
+                >{{ readableAddress(report.entity) }}</a
+              >
+            } @else {
+              <span class="tw-font-mono tw-text-sm tw-break-all">{{
+                report.entity
+              }}</span>
+            }
+            <p class="tw-mt-1 tw-text-xs tw-text-gray-500">
+              @if (report.origin === "interpretation") {
+                Address of the GitHub contribution.
+              } @else {
+                Address provided by {{ report.resource.name }}.
+              }
+              It may have moved or require access.
+            </p>
+          </dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Origin</dt>
+          <dd>{{ originLabels[report.origin] }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Activity time</dt>
+          <dd>{{ report.activity_time | date: dateFormat : "UTC" }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Created</dt>
+          <dd>{{ report.created | date: dateFormat : "UTC" }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Last modified</dt>
+          <dd>{{ report.last_modified | date: dateFormat : "UTC" }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">History</dt>
+          <dd>
+            <ol class="tw-space-y-1">
+              @for (entry of report.history; track $index) {
+                <li>
+                  {{ historyLabels[entry.type] }}
+                  <span class="tw-text-gray-500">{{
+                    entry.at | date: dateFormat : "UTC"
+                  }}</span>
+                </li>
+              }
+            </ol>
+          </dd>
+        </dl>
+
+        <p class="tw-mt-4 tw-flex tw-gap-6 tw-text-sm">
+          <a
+            [href]="jsonUrl(report.report_id)"
+            class="tw-text-apicuron-purple-500 hover:tw-underline"
+            >View as JSON</a
+          >
+          <a
+            routerLink="/about"
+            fragment="license"
+            class="tw-text-apicuron-purple-500 hover:tw-underline"
+            >Licence</a
+          >
+        </p>
+      }
+      @case ("removed") {
+        <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold tw-mb-1">
+          This report was removed
+        </h2>
+        <p class="tw-font-mono tw-text-sm tw-text-gray-600 tw-break-all">
+          {{ report.report_id }}
+        </p>
+
+        <dl
+          class="tw-mt-6 tw-bg-white tw-rounded-md tw-border tw-border-gray-200 tw-p-5 tw-grid tw-gap-x-6 tw-gap-y-4 sm:tw-grid-cols-[10rem_1fr] tw-text-gray-800"
+        >
+          <dt class="tw-text-sm tw-text-gray-500">Resource</dt>
+          <dd>{{ report.resource.name }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Created</dt>
+          <dd>{{ report.created | date: dateFormat : "UTC" }}</dd>
+
+          <dt class="tw-text-sm tw-text-gray-500">Removed</dt>
+          <dd>{{ report.removed_at | date: dateFormat : "UTC" }}</dd>
+        </dl>
+      }
+      @case ("not_found") {
+        <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold">Report not found</h2>
+        <p class="tw-mt-2 tw-text-gray-700">
+          No public report has this report ID.
+        </p>
+      }
+      @case ("failed") {
+        <h2 class="tw-text-3xl tw-font-dm-sans tw-font-bold">
+          The report could not be loaded
+        </h2>
+        <p class="tw-mt-2 tw-text-gray-700">Please try again later.</p>
+      }
+    }
+  }
+</div>

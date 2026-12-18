@@ -34,6 +34,26 @@ export class Provenance {
 }
 export const ProvenanceSchema = SchemaFactory.createForClass(Provenance);
 
+export const ReportHistoryType = {
+	CREATED: 'created',
+	REMOVED: 'removed',
+	RESTORED: 'restored',
+} as const;
+export type ReportHistoryType =
+	(typeof ReportHistoryType)[keyof typeof ReportHistoryType];
+
+/** One change of a report's state. Who made the change is never recorded. */
+@Schema({ _id: false })
+export class ReportHistoryEntry {
+	@Prop({ required: true, type: String, enum: Object.values(ReportHistoryType) })
+	type: ReportHistoryType;
+
+	@Prop({ required: true, type: Date })
+	at: Date;
+}
+export const ReportHistoryEntrySchema =
+	SchemaFactory.createForClass(ReportHistoryEntry);
+
 @Schema({ _id: false })
 export class ReportMetadata {
 	@Prop({ required: true, type: Date })
@@ -47,6 +67,10 @@ export class ReportMetadata {
 
 	@Prop({ type: ProvenanceSchema })
 	provenance?: Provenance;
+
+	// optional only until the migration has filled it on reports stored before it existed
+	@Prop({ type: [ReportHistoryEntrySchema], default: undefined })
+	history?: ReportHistoryEntry[];
 }
 export const ReportMetadataSchema = SchemaFactory.createForClass(ReportMetadata);
 

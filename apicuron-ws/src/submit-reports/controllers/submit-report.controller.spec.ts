@@ -11,10 +11,12 @@ import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { useContainer } from 'class-validator';
+import { model } from 'mongoose';
 import * as request from 'supertest';
 import { SubmitBulkTask } from 'src/scheduler/tasks/submit_bulk.task';
 import { HasAResourceGuard } from '../../auth/guards/belongs-to-resource.guard';
 import { LocalAuthGuard } from '../../auth/guards/local-auth.guard';
+import { Report, ReportSchema } from '../../core/schemas/reports.schema';
 import { PartnerResourcesService } from '../../resources/partner-resources/services/partner-resources.service';
 import { GlobalExceptionFilter } from '../../shared/filters/global-exception.filter';
 import { requestIdMiddleware } from '../../shared/middlewares/request-id.middleware';
@@ -41,7 +43,7 @@ describe('SubmitReportsController POST /reports', () => {
 
 	let app: INestApplication;
 	let currentUser: { orcid_id: string; resources: { resource_id: string }[] };
-	let reportServiceMock: { insertReports: jest.Mock };
+	let reportServiceMock: { insertReports: jest.Mock; insertReport: jest.Mock };
 	let bulkTaskMock: { run: jest.Mock };
 	let resourcesMock: { get_resource: jest.Mock; exists: jest.Mock };
 	let callback: jest.Mock;
@@ -64,10 +66,12 @@ describe('SubmitReportsController POST /reports', () => {
 		currentUser = { orcid_id: ORCID, resources: [{ resource_id: 'disprot' }] };
 		callback = jest.fn().mockResolvedValue(undefined);
 		reportServiceMock = {
+			insertReport: jest.fn(),
 			insertReports: jest
 				.fn()
 				.mockImplementation(async (submission: SubmitReportsDto) => ({
 					insertedCount: submission.reports.length,
+					alreadyStoredCount: 0,
 					deletedReports: {},
 					callback,
 				})),
@@ -137,6 +141,7 @@ describe('SubmitReportsController POST /reports', () => {
 			message: 'Successfully submitted 2 of 2 report(s)',
 			submittedCount: 2,
 			insertedCount: 2,
+			alreadyStoredCount: 0,
 			resource_ids: ['disprot'],
 			deletedReports: {},
 		});
@@ -247,6 +252,37 @@ describe('SubmitReportsController POST /reports', () => {
 				[],
 				expect.objectContaining({ delete_existing: [] }),
 			);
+		});
+	});
+
+	it('answers a single submission with the documented fields, without the contributor account', async () => {
+		const submitted = { ...REPORT, resource_id: 'disprot' };
+		// what insertReport returns: the stored document, with its copy of the contributor's account
+		const ReportModel = model(Report.name, ReportSchema);
+		const storedReport = new ReportModel({
+			...submitted,
+			report_id: 'report-id',
+			league: 'default',
+			privacy: 'public',
+			user: { orcid_id: ORCID, email: 'contributor@example.org' },
+			metadata: { recorded_at: new Date(), origin: 'submission' },
+		});
+		reportServiceMock.insertReport.mockResolvedValue({
+			report: storedReport,
+			callback,
+		});
+
+		const response = await request(app.getHttpServer())
+			.post('/reports/single')
+			.set('version', '2')
+			.send(submitted)
+			.expect(201);
+
+		expect(response.body).toEqual({
+			...submitted,
+			report_id: 'report-id',
+			league: 'default',
+			privacy: 'public',
 		});
 	});
 

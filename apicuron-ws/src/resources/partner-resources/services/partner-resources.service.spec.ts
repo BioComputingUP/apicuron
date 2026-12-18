@@ -34,6 +34,7 @@ describe('PartnerResourcesService', () => {
 				{} as any,
 				{} as any,
 				modelMock as any,
+				{} as any,
 			);
 		});
 

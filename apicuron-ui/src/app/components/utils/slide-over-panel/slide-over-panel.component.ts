@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, Input, Output, EventEmitter } from "@angular/core";
+import { Component, Input, OnDestroy, Output, EventEmitter } from "@angular/core";
 import { BehaviorSubject } from "rxjs";
 import { delay } from 'rxjs/operators'
 
@@ -11,7 +11,7 @@ import { delay } from 'rxjs/operators'
     templateUrl: './slide-over-panel.component.html',
     styleUrls: []
 })
-export class SlideOverPanelComponent {
+export class SlideOverPanelComponent implements OnDestroy {
     loaded$: any;
 
     // private  _open_panel: Boolean = false;
@@ -46,6 +46,13 @@ export class SlideOverPanelComponent {
         )
     }
 
+
+    /** A link inside an open panel can leave the page, which must be able to scroll again. */
+    ngOnDestroy(): void {
+        if (this.open_panel) {
+            document.body.style.overflowY = 'unset';
+        }
+    }
 
     is_right_side() {
         return this.side == 'right';

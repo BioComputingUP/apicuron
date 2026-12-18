@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { SyncIndexesService } from './services/sync-indexes.service';
+import { ReportRemovalService } from './services/report-removal.service';
 import { ModelDefinitions, ModelFactories } from './schemas';
 import { UserRepository } from './repositories/user.repository';
 import { ConnectionFactoryProvider } from './database/connection-provider';
@@ -19,8 +20,18 @@ import { PartnerResourceRepository } from './repositories/partner-resource.repos
 		MongooseModule.forFeatureAsync(ModelFactories),
 	],
 
-	providers: [UserRepository, PartnerResourceRepository, SyncIndexesService],
+	providers: [
+		UserRepository,
+		PartnerResourceRepository,
+		SyncIndexesService,
+		ReportRemovalService,
+	],
 
-	exports: [UserRepository, PartnerResourceRepository, MongooseModule],
+	exports: [
+		UserRepository,
+		PartnerResourceRepository,
+		ReportRemovalService,
+		MongooseModule,
+	],
 })
 export class CoreApicuronModule {}
