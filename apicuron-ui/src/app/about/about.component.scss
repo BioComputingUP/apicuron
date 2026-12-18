@@ -31,6 +31,29 @@
     @apply tw-text-base tw-font-semibold tw-text-gray-900 tw-mt-5 tw-mb-2;
   }
 
+  // the version and date a policy text is identified by
+  .policy-version {
+    @apply tw--mt-1 tw-mb-4 tw-text-sm tw-text-gray-500;
+  }
+
+  // numbered clauses, each opening with its title in bold
+  ol.terms-list {
+    @apply tw-list-decimal tw-ml-6 tw-space-y-3;
+
+    li::marker {
+      @apply tw-font-semibold tw-text-gray-900;
+    }
+
+    ul.disc-list,
+    p {
+      @apply tw-mt-2;
+    }
+
+    ul.disc-list li::marker {
+      @apply tw-font-normal tw-text-gray-700;
+    }
+  }
+
   ul.role-list {
     @apply tw-my-4 tw-space-y-2 tw-border-l-2 tw-border-gray-200 tw-pl-4;
   }

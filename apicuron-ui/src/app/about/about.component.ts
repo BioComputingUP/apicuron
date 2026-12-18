@@ -41,6 +41,7 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
       id: "policies",
       label: "Policies",
       children: [
+        { id: "terms", label: "Terms of Service" },
         { id: "privacy", label: "Privacy" },
         { id: "elsi-policy", label: "ELSI policy" },
         { id: "license", label: "License" },
