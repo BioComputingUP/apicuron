@@ -4,6 +4,7 @@ import {
 	ConflictException,
 	ForbiddenException,
 	InternalServerErrorException,
+	NotFoundException,
 } from '@nestjs/common';
 import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 import { SubmitReportsDto } from '../dto/submit-report.dto';
@@ -495,6 +496,15 @@ describe('SubmitReportService', () => {
 			).rejects.toThrow(
 				new ConflictException(`Duplicate report: ${REPORT_KEY} already exists`),
 			);
+		});
+
+		it('keeps the status of a client error raised while validating the report', async () => {
+			const unknownResource = new NotFoundException('Resource with ID unknown not found.');
+			validatorMock.validateReport.mockRejectedValue(unknownResource);
+
+			await expect(
+				service.insertReport(REPORT as any, { preventEvents: true }),
+			).rejects.toBe(unknownResource);
 		});
 	});
 });
