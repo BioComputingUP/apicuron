@@ -2,7 +2,11 @@ import { Component } from "@angular/core";
 import { Router } from "@angular/router";
 import { BehaviorSubject, Observable, combineLatest } from "rxjs";
 import { map, shareReplay } from "rxjs/operators";
-import { Resource } from "../models/resource.model";
+import {
+  Resource,
+  ResourcesByOnboardingStatus,
+  splitOnboardedAndOnboardingResources,
+} from "../models/resource.model";
 import { ResourceOutputTypes } from "../models/types/enums";
 import { ResourcesService } from "../resource/service/resources.service";
 
@@ -25,7 +29,8 @@ interface CategoryChip {
 /** what the partner resources section shows */
 interface ResourceBrowser {
   chips: CategoryChip[];
-  shown: Resource[];
+  shown: ResourcesByOnboardingStatus; // the resources matching the filters, onboarded ones first
+  shownCount: number;
   total: number;
 }
 
@@ -82,15 +87,19 @@ export class IndexComponent {
       this.category$,
       this.resourceQuery$,
     ]).pipe(
-      map(([resources, category, query]) => ({
-        chips: toChips(resources),
-        shown: resources.filter(
+      map(([resources, category, query]) => {
+        const matchingResources = resources.filter(
           (r) =>
             (category === null || r.outputType() === category) &&
             matchesName(r, query)
-        ),
-        total: resources.length,
-      }))
+        );
+        return {
+          chips: toChips(resources),
+          shown: splitOnboardedAndOnboardingResources(matchingResources),
+          shownCount: matchingResources.length,
+          total: resources.length,
+        };
+      })
     );
   }
 

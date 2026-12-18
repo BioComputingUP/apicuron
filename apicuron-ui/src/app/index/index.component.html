@@ -257,18 +257,29 @@
     </div>
 
     <p class="tw-mt-3 tw-text-sm tw-text-slate-500" aria-live="polite">
-      Showing {{ browser.shown.length }} of {{ browser.total }} resources
+      Showing {{ browser.shownCount }} of {{ browser.total }} resources
     </p>
 
-    <div
-      *ngIf="browser.shown.length; else noResources"
-      class="tw-mt-2 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6"
-    >
-      <partner-resource
-        *ngFor="let resource of browser.shown; trackBy: trackResource"
-        [resource]="resource"
-      ></partner-resource>
-    </div>
+    <ng-container *ngIf="browser.shownCount; else noResources">
+      <div
+        *ngIf="browser.shown.onboardedResources.length"
+        class="tw-mt-2 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6"
+      >
+        <partner-resource
+          *ngFor="let resource of browser.shown.onboardedResources; trackBy: trackResource"
+          [resource]="resource"
+        ></partner-resource>
+      </div>
+      <ng-container *ngIf="browser.shown.onboardingResources.length">
+        <onboarding-resources-separator class="tw-block tw-mt-8"></onboarding-resources-separator>
+        <div class="tw-mt-4 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 xl:tw-gap-6">
+          <partner-resource
+            *ngFor="let resource of browser.shown.onboardingResources; trackBy: trackResource"
+            [resource]="resource"
+          ></partner-resource>
+        </div>
+      </ng-container>
+    </ng-container>
     <ng-template #noResources>
       <div
         class="tw-mt-2 tw-rounded-lg tw-border tw-border-dashed tw-border-slate-300 tw-bg-white tw-px-4 tw-py-10 tw-text-center"

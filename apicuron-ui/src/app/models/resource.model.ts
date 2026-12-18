@@ -116,6 +116,14 @@ export class Resource implements Deserializable, Serializable {
     return this.resource_id === other.resource_id;
   }
 
+  /**
+   * A resource is onboarding while APICURON holds no report of it. contributionCount counts the
+   * reports collection only, so credit held as pending reports does not end onboarding.
+   */
+  isOnboarding(): boolean {
+    return (this.stats?.contributionCount ?? 0) === 0;
+  }
+
   stats: ResourceStats;
   resource_description: string;
   name: string;
@@ -131,6 +139,22 @@ export class Resource implements Deserializable, Serializable {
   leaderboard_preferences: LeaderboardPreferences;
   category: ResourceCategory;
   allowedUrlsPrefix: string[];
+}
+
+/** The partner resources split in two lists, shown one below the other with a separator. */
+export interface ResourcesByOnboardingStatus {
+  onboardedResources: Resource[]; // APICURON holds reports of them
+  onboardingResources: Resource[]; // joined, no reports yet
+}
+
+/** Splits the resources into onboarded and onboarding ones, each list keeping the given order. */
+export function splitOnboardedAndOnboardingResources(
+  resources: Resource[]
+): ResourcesByOnboardingStatus {
+  return {
+    onboardedResources: resources.filter((resource) => !resource.isOnboarding()),
+    onboardingResources: resources.filter((resource) => resource.isOnboarding()),
+  };
 }
 
 export class LeaderboardPreferences {

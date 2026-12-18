@@ -45,7 +45,8 @@
         <div class="tw-bg-gray-200 tw-border-2 tw-border-gray-400 tw-rounded tw-px-2 md:tw-px-4 tw-pb-2 md:tw-pb-4">
           <span class="tw-block tw-uppercase tw-text-xs tw-text-gray-400 tw-font-bold tw-pt-1">Resources</span>
           <div class="tw-flex tw-flex-row tw-flex-wrap tw-gap-1" *ngIf="resources$ | async as resources">
-            <ng-container *ngFor="let currResource of resources">
+            <!-- same order as the cards: onboarded resources, then onboarding ones -->
+            <ng-container *ngFor="let currResource of resources.onboardedResources.concat(resources.onboardingResources)">
               <a class="database-pill" routerLink="." [fragment]="'resource_' + currResource.resource_id">
                 {{ currResource.resource_name }}
               </a>
@@ -57,14 +58,26 @@
       </div>
     </div>
 
-    <div class="tw-flex tw-flex-row tw-flex-wrap tw-pt-2 tw-justify-center md:tw-pt-4"
-      *ngIf="resources$ | async as resources">
-      <ng-container *ngFor="let resource of resources">
-        <div class="tw-w-full lg:tw-w-1/2 tw-p-2" [id]="'resource_' + resource.resource_id">
-          <partner-resource [resource]="resource">
-          </partner-resource>
+    <ng-container *ngIf="resources$ | async as resources">
+      <div class="tw-flex tw-flex-row tw-flex-wrap tw-pt-2 tw-justify-center md:tw-pt-4">
+        <ng-container *ngFor="let resource of resources.onboardedResources">
+          <div class="tw-w-full lg:tw-w-1/2 tw-p-2" [id]="'resource_' + resource.resource_id">
+            <partner-resource [resource]="resource">
+            </partner-resource>
+          </div>
+        </ng-container>
+      </div>
+
+      <ng-container *ngIf="resources.onboardingResources.length">
+        <onboarding-resources-separator class="tw-block tw-mt-8 tw-px-2"></onboarding-resources-separator>
+        <div class="tw-flex tw-flex-row tw-flex-wrap tw-pt-2 tw-justify-center">
+          <ng-container *ngFor="let resource of resources.onboardingResources">
+            <div class="tw-w-full lg:tw-w-1/2 tw-p-2" [id]="'resource_' + resource.resource_id">
+              <partner-resource [resource]="resource">
+              </partner-resource>
+            </div>
+          </ng-container>
         </div>
       </ng-container>
-
-    </div>
+    </ng-container>
   </div>
