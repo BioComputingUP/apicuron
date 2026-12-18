@@ -5,6 +5,7 @@ import { FilterQuery, Model, PipelineStage, QueryOptions } from 'mongoose';
 import { UsersService } from '../auth/users/services/users.service';
 import { ReportModel, Report, ReportDocument } from '../core/schemas/reports.schema';
 import { paginate } from '../pagination/paginator';
+import { ExternalEntityAccessRulesService } from '../resources/partner-resources/services/external-entity-access-rules.service';
 import { PartnerResourcesService } from '../resources/partner-resources/services/partner-resources.service';
 import { TermsService } from '../terms/terms.service';
 import { ReportFilterDto } from './dto/report-filter.dto';
@@ -17,6 +18,7 @@ export class ReportsService {
 		protected partnerResourcesService: PartnerResourcesService,
 		protected userService: UsersService,
 		protected termsService: TermsService,
+		protected externalEntityAccessRules: ExternalEntityAccessRulesService,
 	) {}
 
 	logger = new Logger(ReportsService.name);
@@ -117,7 +119,12 @@ export class ReportsService {
 		const reports = await this.reportModel
 			.find(query, projection, options)
 			.lean();
-		const data = reports;
+		const entityAccessOfReports =
+			await this.externalEntityAccessRules.getEntityAccessOfReports(reports);
+		const data = reports.map((report, index) => ({
+			...report,
+			...entityAccessOfReports[index],
+		}));
 
 		const reports_count: number = await this.reportModel.count(query);
 

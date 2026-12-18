@@ -1,8 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { EntityAccess } from '../../core/schemas/components/entity-access-rule.schema';
 import {
 	ReportHistoryType,
 	ReportOrigin,
 } from '../../core/schemas/components/report-metadata.schema';
+import {
+	ENTITY_ACCESS_API_PROPERTY,
+	ENTITY_ACCESS_JUSTIFICATION_API_PROPERTY,
+} from './entity-access.api-property';
 
 export class PublicContributorDto {
 	name: string; // the name the contributor chose to display
@@ -37,6 +42,13 @@ export class ActiveReportDto {
 	contributor: PublicContributorDto; // who is credited
 	activity: PublicActivityDto; // what is credited
 	entity: string; // what was worked on, as the resource submitted it
+
+	@ApiProperty(ENTITY_ACCESS_API_PROPERTY)
+	entity_access: EntityAccess;
+
+	@ApiProperty(ENTITY_ACCESS_JUSTIFICATION_API_PROPERTY)
+	entity_access_justification?: string;
+
 	resource: PublicResourceDto; // the resource the contribution was made to
 
 	@ApiProperty({ enum: Object.values(ReportOrigin) })
