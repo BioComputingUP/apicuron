@@ -49,7 +49,7 @@ export class EntityUriValid implements ValidatorConstraintInterface {
 
 			return isURL(propertyValue, {
 				protocols:
-					this.config.get('environment') == 'prodution'
+					this.config.get('environment') == 'production'
 						? ['https']
 						: ['http', 'https'],
 				host_whitelist,
