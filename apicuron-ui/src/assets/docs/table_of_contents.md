@@ -4,6 +4,7 @@
 # [User Guide](/docs/user-guide)
  - [The Web interface](/docs/user-guide#the-web-interface)
  - [Integration with ORCID](/docs/user-guide#integration-with-orcid)
+ - [Onboarding partner resources](/docs/onboarding)
 
 # [Developer Guide](/docs/developer-guide/index)
 - [Introduction](/docs/developer-guide/index#intro)
